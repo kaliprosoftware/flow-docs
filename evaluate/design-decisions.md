@@ -2,7 +2,7 @@
 
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
-> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 
 Making architectural decisions for your Flow setup? This guide helps you choose the right combination of protocols, load balancing, policies, and routing based on your requirements.
 
@@ -57,7 +57,7 @@ See [Performance](../performance/README.md) for detailed numbers. Quick summary:
 - **Multiplexing** adds throughput: HTTP/2 is faster than HTTP/1.1
 - **Full end-to-end multiplexing** (h2c on both hops) delivers the most throughput
 
-More details in [Protocols](../protocols/README.md).
+More details in [Protocols](../traffic/transport.md).
 
 ---
 
@@ -232,7 +232,7 @@ See [Performance](../performance/README.md) for CPU and memory, [How Flow Behave
 - **h2-only backend negotiates HTTP/1.1**: Returns 502 (strict protocol enforcement)
 - **Rate limiting scope**: Per-Flow instance, not shared across multiple Flow processes
 
-See [How Flow Behaves](../operations/behavior.md) and [Protocols](../protocols/README.md#strict-http2-h2-only) for more.
+See [How Flow Behaves](../operations/behavior.md) and [Protocols](../traffic/transport.md#strict-http2-h2-only) for more.
 
 ### Roadmap
 

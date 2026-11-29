@@ -57,7 +57,7 @@ Flow refuses to start when `override-service-limit=true` is set on a service-lev
 
 ## What the limit does not cover
 
-- **gRPC routes.** A gRPC call is a stream of messages, so a total-bytes cap would cut healthy long calls. Flow refuses to start if `response-size-limit` is set on a route declared `allowed-protocols "grpc"` or `"grpcs"` (on the route or inherited from the service). See [Non-REST Protocols](../protocols/non-rest-protocols.md#grpc).
+- **gRPC routes.** A gRPC call is a stream of messages, so a total-bytes cap would cut healthy long calls. Flow refuses to start if `response-size-limit` is set on a route declared `allowed-protocols "grpc"` or `"grpcs"` (on the route or inherited from the service). See [Non-REST Protocols](../traffic/non-rest.md#grpc).
 - **WebSocket.** The upgrade response is not a body. Once the connection is upgraded, nothing sent over it is counted, so a WebSocket route is not limited by this policy.
 - **Many calls.** The limit bounds one response. Extraction spread across many calls is for [rate limiting](rate-limiting.md).
 

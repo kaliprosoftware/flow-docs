@@ -3,7 +3,7 @@
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
 > **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
-> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 > **Want a complete config?** [`examples/rest-api-gateway.kdl`](../examples/rest-api-gateway.kdl) combines several policies on one route — see [Examples](../getting-started/examples.md)
 
 Flow has four kinds of policy attachment:

@@ -32,7 +32,7 @@ Every file in [`examples/`](../examples) passes `--validate-configs` as shown.
 | [`tls-termination.kdl`](../examples/tls-termination.kdl) | TLS in, plain HTTP to the backend. | A cert/key pair |
 | [`rest-api-gateway.kdl`](../examples/rest-api-gateway.kdl) | A fuller REST gateway: TLS, [token authentication](../policies/token-auth.md), [rate limiting](../policies/rate-limiting.md), and [CORS](../policies/cors.md) together on one route. | A cert/key pair, and your own identity provider to see a request succeed (every request gets `401` without one — that's the route working as designed) |
 | [`dns-discovered-upstream.kdl`](../examples/dns-discovered-upstream.kdl) | A bare-hostname connector ([DNS-discovered](../configuration/dns.md)) combined with [active health checking](../policies/health-checking.md) and a [circuit breaker](../policies/circuit-breaker.md). | Nothing extra |
-| [`grpc-gateway.kdl`](../examples/grpc-gateway.kdl) | A cleartext gRPC (h2c) gateway. See [Non-REST protocols](../protocols/non-rest-protocols.md). | Your own gRPC backend |
+| [`grpc-gateway.kdl`](../examples/grpc-gateway.kdl) | A cleartext gRPC (h2c) gateway. See [Non-REST protocols](../traffic/non-rest.md). | Your own gRPC backend |
 | [`grpcs-gateway.kdl`](../examples/grpcs-gateway.kdl) | gRPC over TLS, both hops. | A cert/key pair, and your own gRPC backend |
 | [`metrics-enabled.kdl`](../examples/metrics-enabled.kdl) | A working gateway with the [Prometheus metrics endpoint](../operations/metrics.md) secured with TLS, bearer-token auth, and a source CIDR allowlist. | A cert/key pair, and `FLOW_METRICS_TOKEN` set |
 

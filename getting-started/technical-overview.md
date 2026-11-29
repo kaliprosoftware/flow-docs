@@ -3,7 +3,7 @@
 > **New here?** Start with [Getting Started](README.md)
 > **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
-> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 
 ## What is Flow?
 
@@ -217,7 +217,7 @@ HTTP/2 multiplexing (multiple streams per connection) is powerful but TLS handsh
 
 - **Getting started?** See [Getting Started](README.md) for your first Flow config
 - **Choosing architecture?** See [Design Decisions](../evaluate/design-decisions.md) for protocol/load-balancing/policy guidance
-- **Understanding protocols?** See [Protocols](../protocols/README.md) for HTTP/1.1, HTTP/2, and h2c details
+- **Understanding protocols?** See [Protocols](../traffic/transport.md) for HTTP/1.1, HTTP/2, and h2c details
 - **Understanding routing?** See [Routing](../configuration/routing.md) for matching rules and scoring
 - **Configuration syntax?** See [Configuration Reference](../configuration/README.md) for complete KDL documentation
 - **Available policies?** See [Policies](../policies/README.md) for all filter types

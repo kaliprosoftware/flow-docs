@@ -1,8 +1,8 @@
-# Non-REST Protocols
+# Non-REST APIs
 
-> **New here?** Start with [Getting Started](../getting-started/README.md) or [Protocols](README.md) for HTTP/1.1, HTTP/2, and h2c.
+> **New here?** Start with [Traffic & APIs](README.md) for the overview, [REST APIs](rest.md) for plain HTTP, or [Transport](transport.md) for HTTP/1.1, HTTP/2 and h2c.
 
-This page covers Flow's support for protocols and traffic patterns beyond plain REST: WebSocket, gRPC, Server-Sent Events (SSE), GraphQL, JSON-RPC, and similar. For complete, runnable gRPC configs, see [`examples/grpc-gateway.kdl`](../examples/grpc-gateway.kdl) (cleartext) and [`examples/grpcs-gateway.kdl`](../examples/grpcs-gateway.kdl) (TLS) in [Examples](../getting-started/examples.md).
+This page covers the API styles and traffic patterns beyond plain [REST](rest.md): WebSocket, gRPC, Server-Sent Events (SSE), GraphQL, JSON-RPC, and similar. For complete, runnable gRPC configs, see [`examples/grpc-gateway.kdl`](../examples/grpc-gateway.kdl) (cleartext) and [`examples/grpcs-gateway.kdl`](../examples/grpcs-gateway.kdl) (TLS) in [Examples](../getting-started/examples.md).
 
 ---
 
@@ -412,7 +412,7 @@ match {
 
 | Use case | Recommended protocol |
 |---|---|
-| REST APIs, web backends | HTTP/1.1 or HTTP/2 (see [Protocols](README.md)) |
+| REST APIs, web backends | HTTP/1.1 or HTTP/2 (see [REST APIs](rest.md)) |
 | GraphQL queries and mutations | HTTP/1.1 or HTTP/2 — transparent |
 | GraphQL subscriptions | SSE (preferred) or WebSocket |
 | JSON-RPC (single or batch) | HTTP/1.1 or HTTP/2 — transparent |
@@ -426,6 +426,9 @@ match {
 
 ## See also
 
-- [Protocols](README.md) — HTTP/1.1, HTTP/2, h2c details and benchmarks
+- [Traffic & APIs](README.md) — overview of everything Flow carries
+- [REST APIs](rest.md) — plain HTTP/REST, the default style
+- [AI & agent traffic](ai-and-agents.md) — LLM, MCP and A2A traffic today
+- [Transport](transport.md) — HTTP/1.1, HTTP/2, h2c details and benchmarks
 - [Configuration Reference](../configuration/README.md) — full KDL syntax for connectors and listeners
 - [How Flow Behaves](../operations/behavior.md) — failures, streaming, and WebSocket behavior

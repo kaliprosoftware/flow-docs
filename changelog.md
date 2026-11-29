@@ -48,15 +48,15 @@
 - **Per-route downstream timeouts** — two new per-route fields control downstream H1 connection behavior (both no-ops on HTTP/2):
   - `downstream-read-timeout` — overrides the 60-second default downstream HTTP/1.1 read timeout. `"None"` disables it entirely (needed for WebSocket routes); a positive integer sets an explicit cap.
   - `downstream-write-timeout` — caps how long Flow waits for a slow HTTP/1.1 client to accept a write. Flow applies no write timeout by default; set a positive integer to reclaim connections from stalled clients.
-  See [Timeouts at a glance](configuration/README.md#timeouts-at-a-glance) for how these relate to the upstream timeouts, and [Non-REST Protocols](protocols/non-rest-protocols.md).
+  See [Timeouts at a glance](configuration/README.md#timeouts-at-a-glance) for how these relate to the upstream timeouts, and [Non-REST Protocols](traffic/non-rest.md).
 
 #### Protocols
 
-- **gRPC support: declared routes and gRPC-native errors.** gRPC is declared, not detected, on both sides of Flow. See [Non-REST Protocols](protocols/non-rest-protocols.md#grpc).
+- **gRPC support: declared routes and gRPC-native errors.** gRPC is declared, not detected, on both sides of Flow. See [Non-REST Protocols](traffic/non-rest.md#grpc).
   - **Connector:** `proto="grpc"` (cleartext HTTP/2) and `proto="grpcs"` (HTTP/2 over TLS, with `tls-sni`) say which transport the backend uses. They are equivalent to the existing `proto="h2-only"` spellings, which remain valid.
   - **Route:** `allowed-protocols "grpc"` (cleartext clients), `"grpcs"` (TLS clients) or both declare a gRPC route. They imply `POST` and HTTP/2, so `allowed-methods` can be omitted, and they require every connector to be HTTP/2 only.
   - **Wrong transport:** Flow refuses a client on the wrong transport: `426` for a cleartext client on a `grpcs` route, and `400` for TLS on a `grpc` route or for HTTP/1.1.
-  - **Errors:** when Flow itself answers a call on a gRPC route (no backend involved), it sends a gRPC response with a real `grpc-status` instead of a JSON HTTP error: `UNIMPLEMENTED` for no route, `UNAVAILABLE` for an unreachable backend, `RESOURCE_EXHAUSTED` for a rate limit, `UNAUTHENTICATED`, `PERMISSION_DENIED`, and `FAILED_PRECONDITION` for a client on the wrong transport. Backend responses are untouched and other routes keep their JSON errors. See [errors Flow produces on a gRPC route](protocols/non-rest-protocols.md#errors-flow-produces-on-a-grpc-route).
+  - **Errors:** when Flow itself answers a call on a gRPC route (no backend involved), it sends a gRPC response with a real `grpc-status` instead of a JSON HTTP error: `UNIMPLEMENTED` for no route, `UNAVAILABLE` for an unreachable backend, `RESOURCE_EXHAUSTED` for a rate limit, `UNAUTHENTICATED`, `PERMISSION_DENIED`, and `FAILED_PRECONDITION` for a client on the wrong transport. Backend responses are untouched and other routes keep their JSON errors. See [errors Flow produces on a gRPC route](traffic/non-rest.md#errors-flow-produces-on-a-grpc-route).
 
 #### Upstream connections
 
@@ -145,7 +145,7 @@
 
 #### Protocols
 
-- **Supported protocols.** HTTP/1.1, HTTP/2 over TLS (negotiated with ALPN) and cleartext HTTP/2 (h2c), each on both the client-facing and upstream side, with TLS optional on either hop. See [Protocols](protocols/README.md).
+- **Supported protocols.** HTTP/1.1, HTTP/2 over TLS (negotiated with ALPN) and cleartext HTTP/2 (h2c), each on both the client-facing and upstream side, with TLS optional on either hop. See [Protocols](traffic/transport.md).
 - **Cleartext HTTP/2** from clients (`offer-h2` on a plain listener, which also serves HTTP/1.1 clients) and to backends (`allow-h2c=true`, which requires `proto="h2-only"` and no `tls-sni`).
 - **Strict `h2-only`.** A connector set to `proto="h2-only"` returns `502` if the backend negotiates HTTP/1.1. Use `proto="h2-or-h1"` when HTTP/1.1 is acceptable.
 - **HTTP/2 multiplexing by default.** Connectors that speak HTTP/2 allow up to 100 concurrent streams per upstream connection (`max-h2-streams`), so several requests share one connection without any setting. Set it explicitly to override.

@@ -3,7 +3,7 @@
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
 > **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
-> **Looking for something specific?** [Protocols](../protocols/README.md) • [Routing](routing.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Routing](routing.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
 
 Flow is configured with a single [KDL](https://kdl.dev) file, passed with `--config-kdl`.
 The file has two top-level blocks: `system` and `services`.
@@ -732,7 +732,7 @@ downstream-read-timeout "None"   // WebSocket — unbounded
 downstream-read-timeout 3600     // generous-but-bounded (1 hour)
 ```
 
-`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../protocols/non-rest-protocols.md)
+`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../traffic/non-rest.md)
 for full SSE and WebSocket configuration examples.
 
 ### `downstream-write-timeout` (optional)
@@ -748,7 +748,7 @@ Controls the downstream H1 write timeout for this route. There is **no write tim
 downstream-write-timeout 30    // drop clients that stall for > 30 s on a write
 ```
 
-`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../protocols/non-rest-protocols.md)
+`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../traffic/non-rest.md)
 for streaming protocol configuration examples.
 
 ### Choosing timeouts by traffic type
@@ -880,7 +880,7 @@ services {
 }
 ```
 
-For TLS from gRPC clients, give the listener a certificate and key (`cert-path`, `key-path`), keep `offer-h2=true`, and use `allowed-protocols "grpcs"`. For TLS to the backend, use `proto="grpcs"` with `tls-sni` on the connector. See [Non-REST Protocols](../protocols/non-rest-protocols.md) for the SSE, WebSocket, and gRPC details.
+For TLS from gRPC clients, give the listener a certificate and key (`cert-path`, `key-path`), keep `offer-h2=true`, and use `allowed-protocols "grpcs"`. For TLS to the backend, use `proto="grpcs"` with `tls-sni` on the connector. See [Non-REST Protocols](../traffic/non-rest.md) for the SSE, WebSocket, and gRPC details.
 
 ---
 

@@ -3,7 +3,7 @@
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
 > **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
 > **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 
 Running Flow in production: process management, zero-downtime upgrades, sizing and capacity. For what Flow writes and where, see [Logging](logging.md).
 

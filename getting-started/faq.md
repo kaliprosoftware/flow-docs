@@ -6,7 +6,7 @@ Short answers to frequently asked questions, with a link to the page that has th
 Yes. cache-response policy does that. It is TTL-based, held in memory, `Cache-Control` aware, and supports Vary-based variants and per-identity isolation. See [Cache response](../policies/cache-response.md).
 
 **Can Flow proxy gRPC?** 
-Yes. gRPC over cleartext HTTP/2 or TLS, on either hop between the client, Flow and the backend, including streaming calls, is proxied end to end. See [gRPC](../protocols/non-rest-protocols.md#grpc).
+Yes. gRPC over cleartext HTTP/2 or TLS, on either hop between the client, Flow and the backend, including streaming calls, is proxied end to end. See [gRPC](../traffic/non-rest.md#grpc).
 
 **Can Flow redirect HTTP to HTTPS, or move an API to a new address?** 
 Yes. The `redirect` policy can do that. It answers with a `3xx` and a `Location` and never calls the backend. For http to https, run a small service on the plain port that redirects everything. See [Redirect](../policies/redirect.md).

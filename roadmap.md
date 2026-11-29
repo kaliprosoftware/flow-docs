@@ -22,13 +22,13 @@ For what changed in each build, see the [Changelog](changelog.md).
 | Capability | Status | Notes |
 |---|---|---|
 | API gateway | Available | Routing, load balancing, authentication, rate limiting, transformation, caching, and observability — the foundation for everything below. Further API gateway capabilities are marked Planned in the sections below. |
-| LLM gateway | Planned | Token-aware rate limiting and spend limits, guardrails, model routing, provider fallover, AI response caching. |
-| Model management | Planned | The organization's central list of the models it has purchased, with control over which teams and people may use which, and a record of how much each has used. Routing, fallover, spend limits and rate limits refer to it. |
-| MCP gateway | Planned | Routing, tool-level access control and rate limits, MCP-aware guardrails. |
-| MCP server registry | Planned | Where teams register their MCP servers for discovery and governance. |
-| Agent gateway | Planned | Iteration budgets and task correlation across agent delegations. |
-| Agent registry | Planned | Where teams register their agents for discovery and governance. |
-| Skills registry | Planned | |
+| LLM gateway | Planned | Flow carries LLM traffic today ([LLM gateway](llm/README.md)); planned: token-aware rate limiting and spend limits, guardrails, model routing, provider fallover, AI response caching. |
+| Model management | Planned | [Model catalogue](discovery/model-catalogue.md) — the organization's central list of the models it has purchased, with control over which teams and people may use which, and a record of how much each has used. Routing, fallover, spend limits and rate limits refer to it. |
+| MCP gateway | Planned | Flow carries MCP traffic today ([MCP gateway](mcp/README.md)); planned: tool-level access control and rate limits, MCP-aware guardrails. |
+| MCP server registry | Planned | [MCP registry](discovery/mcp-registry.md) — where teams register their MCP servers for discovery and governance. |
+| Agent gateway | Planned | Flow carries agent (A2A) traffic today ([Agent gateway](agents/README.md)); planned: iteration budgets and task correlation across agent delegations. |
+| Agent registry | Planned | [Agent registry](discovery/agent-registry.md) — where teams register their agents for discovery and governance. |
+| Skills registry | Planned | [Skills registry](discovery/skills-registry.md) — discover and govern the skills available across your platform. |
 
 ## Routing and load balancing
 
@@ -47,18 +47,18 @@ For what changed in each build, see the [Changelog](changelog.md).
 
 | Capability | Status | Notes |
 |---|---|---|
-| HTTP/1.1 and HTTP/2, client side and upstream | Available | [Protocols](protocols/README.md) |
-| Cleartext HTTP/2 (h2c) to upstreams | Available | [Protocols](protocols/README.md) |
-| gRPC over cleartext HTTP/2 (unary and streaming) | Available | [Non-REST Protocols](protocols/non-rest-protocols.md) |
-| gRPC over TLS from clients (TLS terminated at Flow) | Available | [Non-REST Protocols](protocols/non-rest-protocols.md#grpcs-tls) |
-| gRPC over TLS to the backend | Available | [Non-REST Protocols](protocols/non-rest-protocols.md#tls-from-flow-to-the-backend) |
-| gRPC-native error responses for errors Flow produces | Available | [Non-REST Protocols](protocols/non-rest-protocols.md#errors-flow-produces-on-a-grpc-route) |
+| HTTP/1.1 and HTTP/2, client side and upstream | Available | [Protocols](traffic/transport.md) |
+| Cleartext HTTP/2 (h2c) to upstreams | Available | [Protocols](traffic/transport.md) |
+| gRPC over cleartext HTTP/2 (unary and streaming) | Available | [Non-REST Protocols](traffic/non-rest.md) |
+| gRPC over TLS from clients (TLS terminated at Flow) | Available | [Non-REST Protocols](traffic/non-rest.md#grpcs-tls) |
+| gRPC over TLS to the backend | Available | [Non-REST Protocols](traffic/non-rest.md#tls-from-flow-to-the-backend) |
+| gRPC-native error responses for errors Flow produces | Available | [Non-REST Protocols](traffic/non-rest.md#errors-flow-produces-on-a-grpc-route) |
 | gRPC-Web (browser clients calling gRPC backends) | Planned | |
 | gRPC health checking for backends | Planned | Active health checks send an HTTP request today. A backend that reports health only through the standard gRPC health service cannot be probed. See [Health checking](policies/health-checking.md). |
-| Event-aware policies for SSE and NDJSON streams | Planned | Policies see the request and the response headers today, not the individual events or lines of a stream. See [Non-REST Protocols](protocols/non-rest-protocols.md). |
-| PROXY protocol (real client address from a TCP load balancer) | Planned | Flow uses the connection's peer address, an `X-Forwarded-For` header or a named header today. See [Protocols](protocols/README.md#client-address-behind-a-tcp-load-balancer). |
-| Server-Sent Events (SSE) | Available | [Non-REST Protocols](protocols/non-rest-protocols.md) |
-| WebSocket passthrough | Preview | The upgrade passes through; not yet validated against real WebSocket clients. See [Non-REST Protocols](protocols/non-rest-protocols.md). |
+| Event-aware policies for SSE and NDJSON streams | Planned | Policies see the request and the response headers today, not the individual events or lines of a stream. See [Non-REST Protocols](traffic/non-rest.md). |
+| PROXY protocol (real client address from a TCP load balancer) | Planned | Flow uses the connection's peer address, an `X-Forwarded-For` header or a named header today. See [Protocols](traffic/transport.md#client-address-behind-a-tcp-load-balancer). |
+| Server-Sent Events (SSE) | Available | [Non-REST Protocols](traffic/non-rest.md) |
+| WebSocket passthrough | Preview | The upgrade passes through; not yet validated against real WebSocket clients. See [Non-REST Protocols](traffic/non-rest.md). |
 | HTTP/3 (QUIC) | Planned | |
 | gRPC transcoding (REST and JSON clients calling gRPC backends) | Evaluating | |
 

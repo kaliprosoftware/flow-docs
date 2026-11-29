@@ -1,4 +1,8 @@
-# Protocols
+# Transport: HTTP, HTTP/2, h2c and TLS
+
+The wire-level detail: which HTTP versions Flow speaks, how TLS is terminated and originated, and how
+protocols can differ on each hop. For a capability-level overview of the traffic Flow carries (REST,
+GraphQL, gRPC, streaming, WebSocket, AI and agent traffic), start at [Traffic & APIs](README.md).
 
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
 > **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
@@ -144,7 +148,10 @@ connectors {
 
 ## Next Steps
 
-- **Using WebSocket, gRPC, SSE, or GraphQL?** See [Non-REST Protocols](non-rest-protocols.md).
+- **What traffic does Flow carry?** See [Traffic & APIs](README.md) for the capability overview.
+- **REST / HTTP APIs?** See [REST APIs](rest.md).
+- **Using WebSocket, gRPC, SSE, or GraphQL?** See [Non-REST APIs](non-rest.md).
+- **LLM, MCP or agent traffic?** See [AI & agent traffic](ai-and-agents.md).
 - **Choosing a protocol?** See [Design Decisions](../evaluate/design-decisions.md) for scenarios and trade-offs.
 - **Configuring Flow?** See [Configuration Reference](../configuration/README.md) for complete KDL syntax.
 - **Evaluating throughput?** See [Performance](../performance/README.md) for detailed benchmarks and capacity planning.

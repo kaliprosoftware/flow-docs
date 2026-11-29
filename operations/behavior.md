@@ -30,7 +30,7 @@ $ curl -v http://localhost:8080/api/
 < HTTP/1.1 502 Bad Gateway
 ```
 
-A backend configured `h2-only` that answers with HTTP/1.1 also produces a 502. See [Protocols](../protocols/README.md#strict-http2-h2-only).
+A backend configured `h2-only` that answers with HTTP/1.1 also produces a 502. See [Protocols](../traffic/transport.md#strict-http2-h2-only).
 
 ## Responses Flow generates
 
@@ -54,7 +54,7 @@ When Flow rejects a request itself, it answers with a short JSON body and `conte
 
 Policies that return a configured status, such as [IP restriction](../policies/ip-restriction.md), [Request termination](../policies/request-termination.md), [Redirect](../policies/redirect.md) and [Request size limit](../policies/request-size-limit.md), send the status and message you set. Responses that come from your backends pass through unchanged, except on a route with [CORS](../policies/cors.md), where Flow replaces the backend's `Access-Control-*` headers and adds its own to these errors too, so a browser application can read the real status.
 
-These are plain HTTP errors, with JSON bodies. On a route declared `grpc` or `grpcs`, and for a gRPC call that matches no route, Flow answers in gRPC instead, with a `grpc-status` the client can read. See [Errors Flow produces on a gRPC route](../protocols/non-rest-protocols.md#errors-flow-produces-on-a-grpc-route).
+These are plain HTTP errors, with JSON bodies. On a route declared `grpc` or `grpcs`, and for a gRPC call that matches no route, Flow answers in gRPC instead, with a `grpc-status` the client can read. See [Errors Flow produces on a gRPC route](../traffic/non-rest.md#errors-flow-produces-on-a-grpc-route).
 
 ## Rate limiting
 
@@ -87,7 +87,7 @@ Connections close and reopen when the backend closes an idle connection, the net
 
 You may observe an occasional 502 while a new connection opens, a latency bump on the first request after a connection cycle, and memory that grows with the number of concurrent connections. Flow sets no limit on concurrent connections per backend, so the file-descriptor limit of the host is the ceiling.
 
-Routes that point to the same backend share its connections. With HTTP/2, several routes can multiplex over a single upstream connection, and each route keeps its own `read-timeout-secs` and `write-timeout-secs`: a timeout set on one route does not apply to the other routes on that connection, whichever route opened it. This lets a gRPC service give its unary methods a read timeout and leave its streaming methods without one, as in [gRPC streaming](../protocols/non-rest-protocols.md#grpc-streaming).
+Routes that point to the same backend share its connections. With HTTP/2, several routes can multiplex over a single upstream connection, and each route keeps its own `read-timeout-secs` and `write-timeout-secs`: a timeout set on one route does not apply to the other routes on that connection, whichever route opened it. This lets a gRPC service give its unary methods a read timeout and leave its streaming methods without one, as in [gRPC streaming](../traffic/non-rest.md#grpc-streaming).
 
 The connector attributes `idle-timeout-secs`, `max-h2-streams`, and the read, write, and ping settings tune this. See [Configuration](../configuration/README.md). The `flow_upstream_connect_duration_seconds` metric, labelled `reused`, shows how often connections are reused. See [Metrics](metrics.md).
 
@@ -128,7 +128,7 @@ Flow passes WebSocket upgrades through. The HTTP/1.1 upgrade handshake (`GET` wi
 
 - Routes, policies (rate limiting, header rewriting, IP restriction, and so on), and authentication apply to the handshake request. They do not run on individual WebSocket frames.
 - Flow does not negotiate subprotocols, inject ping/pong, or inspect frames.
-- Set `downstream-read-timeout "None"` on a WebSocket route. Without it, an idle connection is closed after the default 60 seconds. See [Non-REST Protocols](../protocols/non-rest-protocols.md#websocket) for a route example.
+- Set `downstream-read-timeout "None"` on a WebSocket route. Without it, an idle connection is closed after the default 60 seconds. See [Non-REST Protocols](../traffic/non-rest.md#websocket) for a route example.
 - With metrics enabled, WebSocket connections are recorded in the stream metrics (`flow_streams_total`, `flow_active_streams`, and the stream duration and byte metrics), not in the request duration histogram. See [Metrics](metrics.md#streams-sse-and-websocket).
 
 > **Preview:** WebSocket passthrough. See [Roadmap](../roadmap.md#protocols).
