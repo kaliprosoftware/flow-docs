@@ -3,7 +3,7 @@
 What Flow writes, where it goes, and how to configure it.
 
 > **Running Flow?** See [Operations](README.md)
-> **Config syntax?** See [Configuration](../configuration/README.md#loggingapp-log)
+> **Config syntax?** See [Configuration](../configuration/system.md#loggingapp-log)
 > **Per-request fields?** See [file-log](../policies/file-log.md)
 
 ## Flow has two logs
@@ -97,7 +97,7 @@ An existing `flow-application.log` is appended to, never truncated. Flow does no
 use `logrotate` or your platform's equivalent.
 
 The level can be overridden per invocation with `--log-level`, which outranks the file. See
-[Configuration](../configuration/README.md#loggingapp-log) for the full reference and
+[Configuration](../configuration/system.md#loggingapp-log) for the full reference and
 [CLI](../configuration/cli.md) for the flag.
 
 **Two things cannot reach the file**, whatever you configure: command-line parsing, and a

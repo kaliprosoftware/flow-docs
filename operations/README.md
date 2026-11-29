@@ -62,7 +62,7 @@ system {
 }
 ```
 
-Flow writes to `<log-dir>/flow-application.log`. See [Configuration](../configuration/README.md#loggingapp-log)
+Flow writes to `<log-dir>/flow-application.log`. See [Configuration](../configuration/system.md#loggingapp-log)
 for the full `logging.app-log` reference.
 
 ---

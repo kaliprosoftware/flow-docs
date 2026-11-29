@@ -1,6 +1,6 @@
 # Metrics
 
-> **New here?** Start with [Getting Started](../getting-started/README.md). The full `system` reference is in the [Configuration Reference](../configuration/README.md#system-block).
+> **New here?** Start with [Getting Started](../getting-started/README.md). The full `system` reference is in the [Configuration Reference](../configuration/system.md#system-block).
 
 Flow can expose Prometheus metrics on a separate endpoint: request counts, total and Flow-overhead latency, in-flight requests, long-lived streams (SSE and WebSocket), and optional families — the per-phase latency breakdown, per-hostname DNS, and per-route bandwidth. This page covers how to turn it on, what is exposed, and how to keep the number of series bounded. For a complete, runnable config, see [`examples/metrics-enabled.kdl`](../examples/metrics-enabled.kdl) in [Examples](../getting-started/examples.md).
 
@@ -324,7 +324,7 @@ All names start with `flow_`. Durations are in **seconds** (Flow measures in mic
 | `status_class` | `1xx`, `2xx`, `3xx`, `4xx`, `5xx`, or `none` (no response was written, for example the client disconnected first). |
 | `source` | Who produced the response the client received. `upstream`: a backend answered (any status, including a backend 5xx). `flow`: Flow answered without an upstream response: a policy rejection (rate limit, authentication, IP restriction), `405`/`501`, no matching route, [request termination](../policies/request-termination.md), a cache hit, a failed upstream connection, or a response refused by [Response size limit](../policies/response-size-limit.md). |
 
-Every route has a required, unique-per-service [`name`](../configuration/README.md#name-required), which is what the `route` label carries. Requests that match no route (and `405`/`501` responses, which are decided before a route is chosen) are counted under `route="unmatched"` for their service. `unmatched` is a reserved name and cannot be used for a route.
+Every route has a required, unique-per-service [`name`](../configuration/routes.md#name-required), which is what the `route` label carries. Requests that match no route (and `405`/`501` responses, which are decided before a route is chosen) are counted under `route="unmatched"` for their service. `unmatched` is a reserved name and cannot be used for a route.
 
 ### Requests and latency
 
@@ -613,7 +613,7 @@ sum by (route, end) (rate(flow_streams_total[5m]))
 histogram_quantile(0.5, sum by (le, route, kind) (rate(flow_stream_duration_seconds_bucket[1h])))
 ```
 
-`end="client"` is the client closing or failing, `end="upstream"` is the backend closing or failing, `end="timeout"` is a read or write timeout firing. A rise in `upstream` points at the backend; a rise in `timeout` at a timeout setting that is too short for the stream; see [Timeouts](../configuration/README.md#timeouts-at-a-glance).
+`end="client"` is the client closing or failing, `end="upstream"` is the backend closing or failing, `end="timeout"` is a read or write timeout firing. A rise in `upstream` points at the backend; a rise in `timeout` at a timeout setting that is too short for the stream; see [Timeouts](../configuration/routes.md#timeouts-at-a-glance).
 
 **Are backend names resolving?** (needs the `dns` group)
 

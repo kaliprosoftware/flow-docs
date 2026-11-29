@@ -103,7 +103,7 @@ route {
 }
 ```
 
-For every timeout by traffic type, with complete examples, see [Choosing timeouts by traffic type](../configuration/README.md#choosing-timeouts-by-traffic-type).
+For every timeout by traffic type, with complete examples, see [Choosing timeouts by traffic type](../configuration/routes.md#choosing-timeouts-by-traffic-type).
 
 ### Upstream timeout (applies to both H1 and H2)
 

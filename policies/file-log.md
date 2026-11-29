@@ -57,7 +57,7 @@ possibly to different destinations) — attaching it twice is not an error, and 
 deduplicates between them.
 
 `destination` names a block declared under `system.logging.file-log-destination` (see
-[Configuration](../configuration/README.md#loggingfile-log-destination) for its settings). Omit it to
+[Configuration](../configuration/system.md#loggingfile-log-destination) for its settings). Omit it to
 use the built-in default, a file at `flow-access.log` in the working directory.
 
 ### At the service level
@@ -217,7 +217,7 @@ services {
 
 `sampling` always lives on the `filter kind="file-log"` line, never on `file-log-destination`
 itself — a destination block only takes `name`/`output`/`path` and the
-reliability/queue/overflow attributes in [Configuration](../configuration/README.md#loggingfile-log-destination).
+reliability/queue/overflow attributes in [Configuration](../configuration/system.md#loggingfile-log-destination).
 
 Every request on this route now writes **two** records: the service-level `access` filter's
 catch-all copy (every request, since it has no `sampling` of its own — defaults to `"all"`),

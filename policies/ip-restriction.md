@@ -115,7 +115,7 @@ system {
 ```
 
 `real-ip-source` requires `trusted-proxies` — Flow refuses to start without it. See
-[Configuration](../configuration/README.md#real-client-ip) for the full CDN header reference and
+[Configuration](../configuration/system.md#real-client-ip) for the full CDN header reference and
 security notes.
 
 ## Related

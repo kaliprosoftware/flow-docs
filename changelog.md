@@ -48,7 +48,7 @@
 - **Per-route downstream timeouts** — two new per-route fields control downstream H1 connection behavior (both no-ops on HTTP/2):
   - `downstream-read-timeout` — overrides the 60-second default downstream HTTP/1.1 read timeout. `"None"` disables it entirely (needed for WebSocket routes); a positive integer sets an explicit cap.
   - `downstream-write-timeout` — caps how long Flow waits for a slow HTTP/1.1 client to accept a write. Flow applies no write timeout by default; set a positive integer to reclaim connections from stalled clients.
-  See [Timeouts at a glance](configuration/README.md#timeouts-at-a-glance) for how these relate to the upstream timeouts, and [Non-REST Protocols](traffic/non-rest.md).
+  See [Timeouts at a glance](configuration/routes.md#timeouts-at-a-glance) for how these relate to the upstream timeouts, and [Non-REST Protocols](traffic/non-rest.md).
 
 #### Protocols
 
@@ -60,19 +60,19 @@
 
 #### Upstream connections
 
-- **Disabled connectors** — `disabled=true` on a connector marks it never used: not resolved, health checked or chosen. For routes that answer every request themselves (a permanent redirect, a maintenance response). See [Configuration](configuration/README.md#disabled-connectors).
+- **Disabled connectors** — `disabled=true` on a connector marks it never used: not resolved, health checked or chosen. For routes that answer every request themselves (a permanent redirect, a maintenance response). See [Configuration](configuration/connectors.md#disabled-connectors).
 
-- **[Circuit breaking](configuration/README.md#circuit-breaking)** — passive per-backend failure detection on real request outcomes. Add `circuit-breaker { … }` inside any `load-balance` block. Three-state machine (`Closed` → `Open` → `HalfOpen`) with configurable error rate threshold, time window, cooldown period, and probe count. Two window strategies: `"SlidingWindow"` (exact, default) and `"TimeBuckets"` (fixed-memory, for high-traffic routes). Fail-open when all backends are tripped. Compatible with `health-check "Active"`.
+- **[Circuit breaking](configuration/connectors.md#circuit-breaking)** — passive per-backend failure detection on real request outcomes. Add `circuit-breaker { … }` inside any `load-balance` block. Three-state machine (`Closed` → `Open` → `HalfOpen`) with configurable error rate threshold, time window, cooldown period, and probe count. Two window strategies: `"SlidingWindow"` (exact, default) and `"TimeBuckets"` (fixed-memory, for high-traffic routes). Fail-open when all backends are tripped. Compatible with `health-check "Active"`.
 
-- **[Active upstream health checking](configuration/README.md#health-checking)** — periodic HTTP probes per backend. Enable with `health-check "Active"` in any `load-balance` block. Configurable probe path, interval, timeout, and thresholds for marking unhealthy and recovering. Fail-open: when all backends are unhealthy, requests route anyway rather than failing.
+- **[Active upstream health checking](configuration/connectors.md#health-checking)** — periodic HTTP probes per backend. Enable with `health-check "Active"` in any `load-balance` block. Configurable probe path, interval, timeout, and thresholds for marking unhealthy and recovering. Fail-open: when all backends are unhealthy, requests route anyway rather than failing.
 
 - **[DNS upstream discovery](configuration/dns.md)** — connector addresses can now be hostnames (`backend.internal:3000`) in addition to literal IP:port. Flow re-resolves them on a configurable interval (`dns-interval-secs`) so backends can be updated without a config change or restart. The `system { dns-resolver { … } }` block is optional; without it Flow uses the system resolver. `system.dns-resolver` also accepts `ip-version` (`"ipv4"`/`"ipv6"`/`"dual"`) and `empty-answer-threshold`, and `search-domain`/`ndots`/`timeout-secs`/`attempts` apply with or without custom nameservers. Changes to a hostname's address set are logged. See [DNS Resolution](configuration/dns.md).
 
 #### Client IP and forwarded headers
 
-- **Real client IP resolution** — `real-ip-source` and `trusted-proxies` fields under `system`. All IP-based policies now resolve the effective client IP from `X-Forwarded-For` (or a named header) when set, rather than always using the raw TCP peer address. A trusted-proxy list is required when using XFF — Flow refuses to start without one, preventing IP spoofing. See [Configuration Reference](configuration/README.md#system-block).
+- **Real client IP resolution** — `real-ip-source` and `trusted-proxies` fields under `system`. All IP-based policies now resolve the effective client IP from `X-Forwarded-For` (or a named header) when set, rather than always using the raw TCP peer address. A trusted-proxy list is required when using XFF — Flow refuses to start without one, preventing IP spoofing. See [Configuration Reference](configuration/system.md#system-block).
 
-- **`X-Forwarded-For` outbound** — Flow writes `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host` on every upstream request (on by default). Incoming headers are stripped before injection when the TCP peer is not in `trusted-proxies`, preventing header chain spoofing. A service-level `forwarded { }` block turns any of these off — `forwarded { enabled false }` to send none, or individual `x-forwarded-for` / `x-forwarded-proto` / `x-forwarded-host` / `strip-untrusted` keys. See [Configuration Reference](configuration/README.md#forwarded-headers-written-to-upstream).
+- **`X-Forwarded-For` outbound** — Flow writes `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host` on every upstream request (on by default). Incoming headers are stripped before injection when the TCP peer is not in `trusted-proxies`, preventing header chain spoofing. A service-level `forwarded { }` block turns any of these off — `forwarded { enabled false }` to send none, or individual `x-forwarded-for` / `x-forwarded-proto` / `x-forwarded-host` / `strip-untrusted` keys. See [Configuration Reference](configuration/system.md#forwarded-headers-written-to-upstream).
 
 #### Observability
 
@@ -115,9 +115,9 @@
 
 #### Routing and listeners
 
-- **Listener addresses must now be unique, and Flow refuses to start if one cannot be bound.** Two listeners that share an address (same port with the same IP, or either one a wildcard) are rejected when the config loads, naming both services. Previously both loaded, and the second service silently failed to start after about 30 seconds while Flow kept running. At startup Flow now also tries to bind every listener and exits with a list of failures (port in use, address not present on the host, missing privileges); this check is skipped for `--validate-configs` and `--upgrade`. See [Configuration Reference](configuration/README.md#listener-addresses-must-be-unique-and-bindable).
+- **Listener addresses must now be unique, and Flow refuses to start if one cannot be bound.** Two listeners that share an address (same port with the same IP, or either one a wildcard) are rejected when the config loads, naming both services. Previously both loaded, and the second service silently failed to start after about 30 seconds while Flow kept running. At startup Flow now also tries to bind every listener and exits with a list of failures (port in use, address not present on the host, missing privileges); this check is skipped for `--validate-configs` and `--upgrade`. See [Configuration Reference](configuration/listeners.md#listener-addresses-must-be-unique-and-bindable).
 
-- **Every route now requires a `name`, and service names must be unique.** Add `name "..."` as the first line inside each `route { }`. A route name must be unique within its service (the same name may appear in different services), use lowercase letters, digits, `_`, `.` and `-`, start with a letter or digit, and be at most 63 characters; `unmatched` is reserved. Two services with the same name are now rejected as well (previously both were loaded under the same name). Flow refuses to start on a missing, invalid or duplicate name and reports the line. See [Configuration Reference](configuration/README.md#name-required).
+- **Every route now requires a `name`, and service names must be unique.** Add `name "..."` as the first line inside each `route { }`. A route name must be unique within its service (the same name may appear in different services), use lowercase letters, digits, `_`, `.` and `-`, start with a letter or digit, and be at most 63 characters; `unmatched` is reserved. Two services with the same name are now rejected as well (previously both were loaded under the same name). Flow refuses to start on a missing, invalid or duplicate name and reports the line. See [Configuration Reference](configuration/routes.md#name-required).
 
 #### Client IP and forwarded headers
 

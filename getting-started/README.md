@@ -185,7 +185,7 @@ through to the second.
 > separate `routes { }` blocks is rejected when the config loads.
 
 Every route needs a `name` that is unique within its service (for example `name "api"`);
-see [the `name` setting](../configuration/README.md#name-required).
+see [the `name` setting](../configuration/routes.md#name-required).
 
 ## Where to go next
 

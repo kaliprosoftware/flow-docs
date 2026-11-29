@@ -56,7 +56,7 @@ Flow can **terminate TLS** from incoming clients and/or **originate TLS** to ups
 ### Client address behind a TCP load balancer
 
 Flow decides who the client is from the connection's peer address, from `X-Forwarded-For`, or from a header you name (see
-[Real client IP](../configuration/README.md#real-client-ip)). Those work when the thing in front of Flow is an HTTP-aware proxy or
+[Real client IP](../configuration/system.md#real-client-ip)). Those work when the thing in front of Flow is an HTTP-aware proxy or
 CDN that adds the header.
 
 A load balancer that works at the TCP level, or one that passes TLS through untouched, cannot add an HTTP header. It can

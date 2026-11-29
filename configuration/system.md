@@ -1,0 +1,268 @@
+> **Configuration:** [Index](README.md) • [system](system.md) • [Services](services.md) • [Listeners](listeners.md) • [Routes](routes.md) • [Connectors](connectors.md) • [Routing](routing.md) • [DNS](dns.md) • [CLI](cli.md)
+
+# `system` block
+
+Process-wide settings.
+
+```kdl
+system {
+    threads-per-service 2
+    daemonize false
+    pid-file "/tmp/flow.pidfile"
+    upgrade-socket "/tmp/flow-upgrade.sock"
+    // ca-file "./config/ca/upstream-ca.crt"
+
+    logging {
+        app-log {
+            level "info"
+            output "stdout"
+            // output "file"
+            // log-dir "/var/log/flow"
+        }
+    }
+
+    // Real client IP — required when Flow sits behind a proxy or CDN.
+    // trusted-proxies {
+    //     cidr "10.0.0.0/8"
+    // }
+    // real-ip-source "xff"   // or "header:CF-Connecting-IP" etc.
+
+    // dns-resolver { ... }   // see DNS discovery below
+
+    // Prometheus metrics endpoint (off unless this block is present).
+    // metrics {
+    //     listen "127.0.0.1:9090"
+    //     groups { dns true  bandwidth true }
+    // }
+}
+```
+
+| Setting | Meaning |
+|---|---|
+| `threads-per-service` | Worker threads per service. Set this to your **core count**. Hyperthreading does not help a CPU-bound proxy. |
+| `daemonize` | Run in the background. If `true`, `pid-file` **must** be set. |
+| `pid-file` | Absolute path to the PID file used when daemonizing. |
+| `upgrade-socket` | Absolute path to the Unix socket used for zero-downtime upgrades. See [Operations](../operations/README.md). |
+| `ca-file` | A CA bundle trusted for **all** outgoing upstream TLS connections. Use when every upstream shares one private CA. For per-upstream CAs, use `ca-cert-path` on the connector instead. |
+| `metrics` | A Prometheus metrics endpoint on its own `IP:port` listener (`listen`), with `enabled false` to switch it off, `tls cert-path="…" key-path="…"` to serve it over TLS, `auth { basic … }`/`auth { bearer … }` to require a credential, `allow { cidr "…" }` to restrict which source addresses may scrape, and `groups { dns true  bandwidth true  latency-breakdown true }` for optional series. Off unless the block is present. A non-loopback `listen` with `tls`/`auth`/`allow` all absent is refused unless `insecure-allow-public true` is set. See [Metrics](../operations/metrics.md). |
+| `real-ip-source` | How to resolve the effective client IP. `"peer"` (default), `"xff"` (X-Forwarded-For), or `"header:<name>"` (single named header). Requires `trusted-proxies` when not `"peer"`. See [Real client IP](#real-client-ip) below. |
+
+### `logging.app-log`
+
+Flow's own application log — startup, config validation, warnings, errors, upgrade events.
+Not per-request access logging — see [`logging.file-log-destination`](#loggingfile-log-destination)
+and [file-log](../policies/file-log.md) below for that. [Logging](../operations/logging.md) covers what each log
+carries, what each level means, and what is not logged.
+
+| Setting | Meaning |
+|---|---|
+| `level` | One of `error`, `warn`, `info`, `debug`, `trace`. Defaults to `info`. Overridable per-invocation with `--log-level`. |
+| `output` | `"stdout"` (default) or `"file"`. |
+| `log-dir` | A **directory** (not a file path) Flow writes `flow-application.log` into — and one that **must already exist**: Flow does not create it, so a misspelled path cannot quietly become a new empty log directory. Flow refuses to start if it is missing, is not a directory, or cannot be written to. Required when `output` is `"file"`; rejected if set while `output` is `"stdout"`. |
+
+Note the nesting: `app-log` is a child of `system.logging`, **not** of `system`. Placed
+directly under `system` it is refused, with a message saying where it belongs.
+
+`output "file"` works with or without `daemonize`. The two are independent — but `daemonize
+true` does **not** imply file output: leave `output` at `"stdout"` while daemonizing and the
+logs go to a detached stdout, which is to say nowhere. See
+[Operations](../operations/README.md#running-in-the-background).
+
+> `upgrade` is deliberately **not** settable in the file — it must be passed on the CLI.
+
+> The **license file** is also not part of this block — like `upgrade`, it's CLI/environment
+> only (`--license-file` / `FLOW_LICENSE_FILE`). See [Licensing](../operations/license.md).
+
+### `logging.access-log` (reserved)
+
+An `access-log` block may appear inside `logging`. Flow accepts it without error and does not
+read anything inside it. The name is reserved so configs that include it now will not need to
+be changed later. This is unrelated to `file-log-destination` below.
+
+### `logging.file-log-destination`
+
+Per-request access logging — the `file-log` policy — writes to one or more named
+destinations declared here. Full reference, including named capture, retry and circuit-breaker
+behavior: [file-log](../policies/file-log.md).
+
+```kdl
+system {
+    logging {
+        file-log-destination name="access" output="file" path="/var/log/flow/access.log"
+    }
+}
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `name` | required | The key a `logging { filter kind="file-log" destination="..." }` block resolves against. |
+| `output` | `"stdout"` | `"stdout"`, `"stderr"`, or `"file"` (requires `path`). |
+| `path` | — | File path. Required when `output` is `"file"`; rejected otherwise. |
+| `queue-capacity` | 10000 | Records held in memory between the request thread and the writer thread before `overflow-policy` decides what happens next. |
+| `overflow-policy` | `"reject-newest"` | `"reject-newest"` (drop the new record) or `"evict-oldest"` (drop the oldest queued batch instead) — see [file-log](../policies/file-log.md#queue-overflow). |
+| `evict-high-watermark` | 0.9 | `overflow-policy="evict-oldest"` only. Fraction (over 0, at most 1) of `queue-capacity` at or above which a batch eviction runs. Rejected under `"reject-newest"`. |
+| `evict-low-watermark` | 0.7 | `overflow-policy="evict-oldest"` only. Fraction (over 0, at most 1, and less than `evict-high-watermark`) a batch eviction stops at. Rejected under `"reject-newest"`. |
+| `buffer-bytes` | 65536 | Bytes accumulated before a flush. |
+| `flush-interval-ms` | 1000 | Flush at most this long after the first record in a batch, even if the buffer isn't full. |
+| `inactive-timeout-ms` | 200 | Flush this long after the *most recent* record if no new one arrives — catches a batch's tail sooner than `flush-interval-ms` once traffic goes quiet. For a low-throughput destination, raise this (or set it close to `flush-interval-ms`) to avoid flushing nearly every record individually — see [file-log](../policies/file-log.md#buffering-and-flush-triggers). |
+| `max-retries` | 3 | Retries for a write that fails fast (not one that hangs — see `write-timeout-ms`). |
+| `retry-delay-ms` | 100 | Delay between retries, and between recovery probes once retries are exhausted. |
+| `write-timeout-ms` | 500 | How long a write is given before a second, independent attempt races it — see [file-log](../policies/file-log.md#write-hangs-the-watchdog-pool). |
+| `io-pool-size` | 2 | Bounds how many write attempts (the primary plus any watchdog-spawned fresh ones) can ever be concurrently stuck for one destination — see [file-log](../policies/file-log.md#write-hangs-the-watchdog-pool). |
+| `overflow-cooldown-ms` | 5000 | How long after this destination's circuit closes and its queue occupancy drops below `high-watermark` before `errors-only` sampling is no longer forced on every filter pointing at it — see [file-log](../policies/file-log.md#adaptive-sampling). |
+| `high-watermark` | 0.9 | Fraction (over 0, at most 1) of `queue-capacity` at or above which `errors-only` sampling is forced, independent of whether the circuit is open — see [file-log](../policies/file-log.md#adaptive-sampling). |
+| `capacity-warning-threshold` | 0.8 | Fraction (over 0, at most 1) of `queue-capacity` at or above which a `WARN` is logged — purely observational, never changes sampling — see [file-log](../policies/file-log.md#capacity-warnings). |
+
+> **Preview:** `file-log`. See [file-log](../policies/file-log.md) and [Roadmap](../roadmap.md#observability).
+
+### Real client IP
+
+By default Flow uses the raw TCP peer address as the client IP for all IP-based policies
+([ip-restriction](../policies/ip-restriction.md), [rate limiting](../policies/rate-limiting.md)
+`key-from="source-ip"`, and load-balancing hashing). When Flow sits behind a proxy, CDN, or
+cloud load balancer, that peer address is the proxy's address — not the real client's.
+
+Configure `trusted-proxies` and `real-ip-source` to tell Flow where to find the real IP:
+
+```kdl
+system {
+    trusted-proxies {
+        cidr "10.0.0.0/8"              // your LB / proxy CIDR range
+    }
+    real-ip-source "xff"               // read X-Forwarded-For
+}
+```
+
+For CDN deployments, use the CDN's proprietary header:
+
+```kdl
+system {
+    trusted-proxies {
+        cidr "103.21.244.0/22"         // Cloudflare IP range (example)
+    }
+    real-ip-source "header:CF-Connecting-IP"
+}
+```
+
+| CDN / proxy | `real-ip-source` value |
+|---|---|
+| Generic (X-Forwarded-For) | `"xff"` |
+| Cloudflare | `"header:CF-Connecting-IP"` |
+| AWS CloudFront | `"header:CloudFront-Viewer-Address"` |
+| Fastly | `"header:Fastly-Client-IP"` |
+| Akamai | `"header:True-Client-IP"` |
+| Generic Nginx proxy | `"header:X-Real-IP"` |
+
+**`real-ip-source` requires `trusted-proxies`** — Flow refuses to start without it when source
+is anything other than `"peer"`. This is a security requirement: a header-based source without
+a trusted-proxy list lets any client inject an arbitrary IP and bypass IP-based policies. Only
+connections arriving from a declared trusted CIDR will have their forwarded header trusted;
+all other connections use the raw TCP peer regardless.
+
+`trusted-proxies` without `real-ip-source` is accepted (the CIDRs are stored but have no effect
+until `real-ip-source` is set).
+
+### Forwarded headers written to upstream
+
+By default Flow writes `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host` to every
+upstream request, so backends can see the original client — the same default as Nginx, Envoy and
+HAProxy.
+
+| Header | Value |
+|---|---|
+| `X-Forwarded-For` | Resolved client IP, appended to any existing trusted chain |
+| `X-Forwarded-Proto` | `https` or `http` — the protocol of the downstream connection |
+| `X-Forwarded-Host` | The original `Host` header from the client request |
+
+**Strip-before-append**: if the TCP peer is not in `trusted-proxies`, any incoming
+`X-Forwarded-*` headers are stripped before Flow appends its own values. This prevents a
+client from pre-populating the chain to spoof its source IP.
+
+#### Turning it off — the `forwarded` block
+
+A **service-level** `forwarded { }` block controls this. Omit the block and all three headers are
+injected (the default above). Turn the whole thing off in one line, or drop individual headers:
+
+```kdl
+services {
+    MyService {
+        forwarded {
+            enabled false              // no X-Forwarded-* at all (see security note)
+        }
+
+        // ...or granular — omit the block, or any key, to keep the default (true):
+        // forwarded {
+        //     x-forwarded-host false       // backend sets its own Host; keep the other two
+        // }
+
+        listeners {
+            ...
+        }
+        routes {
+            ...
+        }
+    }
+}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Master switch. `false` disables the whole block — no headers injected, no incoming headers stripped. The per-header keys are then ignored. |
+| `x-forwarded-for` | `true` | Inject `X-Forwarded-For` (the resolved client IP). |
+| `x-forwarded-proto` | `true` | Inject `X-Forwarded-Proto` (`http`/`https`). |
+| `x-forwarded-host` | `true` | Inject `X-Forwarded-Host` (the client's original `Host`). |
+| `strip-untrusted` | `true` | Strip incoming `X-Forwarded-*` from an untrusted peer (the strip-before-append guard above). |
+
+This controls only what Flow **emits** to the upstream. It does not change how Flow resolves the
+real client IP for routing and policies — that is governed by `real-ip-source` / `trusted-proxies`
+([Real client IP](#real-client-ip)) and is independent.
+
+> **Security — pass-through.** `enabled false` (and `strip-untrusted false`) make Flow pass any
+> `X-Forwarded-*` headers a client sends **straight through to the backend, unchanged**. A
+> malicious client can then set `X-Forwarded-For` to any value and the backend will see it. Only
+> turn off stripping when the immediate peer is trusted (a private network, or a sanitizing proxy
+> in front of Flow) or the backend ignores these headers. The default (`strip-untrusted true`)
+> keeps the safe behavior.
+
+---
+
+### `metrics`
+
+Prometheus endpoint. Off unless the block is present. Full reference, including every rule and error: [Metrics](../operations/metrics.md#turning-it-on).
+
+```kdl
+system {
+    metrics {
+        listen "127.0.0.1:9090"     // required: IP:port, not shared with any service listener
+        enabled true                // optional, default true; false = validated but nothing starts
+        // tls cert-path="…" key-path="…"   // optional; both or neither — serves HTTPS instead of HTTP
+        // auth {                           // optional; exactly one of basic/bearer
+        //     bearer token-file="/etc/flow/metrics-token"   // or token-env="VAR"
+        // }
+        // allow {                          // optional; any number of cidr entries
+        //     cidr "10.0.0.0/8"
+        // }
+        // insecure-allow-public true       // optional, default false; opts out of the refusal
+        //                                  // below (only matters if listen is non-loopback and
+        //                                  // tls/auth/allow are all absent)
+        groups {                    // optional; each group defaults to false
+            dns true                // flow_dns_* per-hostname DNS discovery series
+            bandwidth true          // flow_bandwidth_bytes_total per route
+        }
+    }
+}
+```
+
+| Key | Default | Values |
+|---|---|---|
+| `listen` | *(required)* | `"IP:port"`, IPv4 or IPv6, port not `0` |
+| `enabled` | `true` | `true` / `false` |
+| `tls.cert-path` / `tls.key-path` | — | Paths to a PEM cert/key pair; both or neither |
+| `auth.basic.username` | — | Required with `basic`; a plain value, not a secret |
+| `auth.basic.password-env` / `password-file` | — | Exactly one; see [Metrics](../operations/metrics.md#securing-the-endpoint) |
+| `auth.bearer.token-env` / `token-file` | — | Exactly one; see [Metrics](../operations/metrics.md#securing-the-endpoint) |
+| `allow.cidr` | unrestricted | Repeatable; a valid IPv4 or IPv6 CIDR range |
+| `insecure-allow-public` | `false` | `true` / `false`; see [Metrics](../operations/metrics.md#insecure-allow-public) |
+| `groups.dns` | `false` | `true` / `false` |
+| `groups.bandwidth` | `false` | `true` / `false` |
+| `groups.latency-breakdown` | `false` | `true` / `false` — the four per-phase latency histograms (see [Metrics](../operations/metrics.md#optional-groups)) |

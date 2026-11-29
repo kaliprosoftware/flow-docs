@@ -22,7 +22,7 @@ connectors {
 | IP literal | `Static` | Fixed for the life of the process. No DNS. |
 | Hostname | `Dns` | Resolved at startup, then re-resolved in the background. |
 
-You can force `discovery "Static"` on a hostname to resolve it once at startup and keep only the first address. Use it only for stable single-address targets. A static lookup uses the operating system resolver, so the `dns-resolver` settings below do not apply to it, and it is never retried: if it fails at startup the connector stays unreachable until Flow restarts. See [Discovery](README.md#discovery).
+You can force `discovery "Static"` on a hostname to resolve it once at startup and keep only the first address. Use it only for stable single-address targets. A static lookup uses the operating system resolver, so the `dns-resolver` settings below do not apply to it, and it is never retried: if it fails at startup the connector stays unreachable until Flow restarts. See [Discovery](connectors.md#discovery).
 
 Always write connector addresses as `host:port`. Flow does not infer a default port.
 
@@ -82,7 +82,7 @@ connectors {
 Compared with leaving the balancing to clients (plain DNS round-robin):
 
 - **The choice is made per request, inside Flow.** With client-side DNS round-robin, each client picks an address from a cached answer and then keeps its connection for a long time, so load is only as even as resolver caching and keep-alive allow.
-- **Failed backends stop receiving traffic quickly** when combined with [active health checking](README.md#health-checking) and [circuit breaking](README.md#circuit-breaking), rather than waiting for DNS TTLs to expire. Circuit breaking tracks each resolved address independently — see [DNS-resolved connectors: one breaker per address](../policies/circuit-breaker.md#dns-resolved-connectors-one-breaker-per-address).
+- **Failed backends stop receiving traffic quickly** when combined with [active health checking](connectors.md#health-checking) and [circuit breaking](connectors.md#circuit-breaking), rather than waiting for DNS TTLs to expire. Circuit breaking tracks each resolved address independently — see [DNS-resolved connectors: one breaker per address](../policies/circuit-breaker.md#dns-resolved-connectors-one-breaker-per-address).
 - **Address changes are picked up without a restart** (see below).
 
 Things to keep in mind:
@@ -190,6 +190,6 @@ The `search-domain`, `ndots`, `timeout-secs`, and `attempts` settings apply whet
 
 ## See also
 
-- [Configuration Reference: Discovery](README.md#discovery): `discovery` modes and connector attributes
-- [Health checking](README.md#health-checking) and [Circuit breaking](README.md#circuit-breaking): removing failed backends between DNS refreshes
+- [Configuration Reference: Discovery](connectors.md#discovery): `discovery` modes and connector attributes
+- [Health checking](connectors.md#health-checking) and [Circuit breaking](connectors.md#circuit-breaking): removing failed backends between DNS refreshes
 - [Zero-downtime upgrades](../operations/README.md#zero-downtime-upgrades): graceful shutdown and DNS-based drains

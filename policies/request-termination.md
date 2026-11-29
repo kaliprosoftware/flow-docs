@@ -193,4 +193,4 @@ route {
 
 A `request-termination` without a `trigger` answers every request that reaches it, so any filter written after it never runs. Flow starts anyway and logs a warning that names those filters (also shown by `--validate-configs`). Parking filters below a temporary maintenance switch, so that removing the switch restores them, is a fine use of that warning. With a `trigger`, requests without the trigger pass through and nothing is reported.
 
-A route that always terminates still needs a `connectors` block; mark its connector `disabled=true` so Flow never resolves or checks it. See [Disabled connectors](../configuration/README.md#disabled-connectors). For a move to a new address rather than a fixed message, use [Redirect](redirect.md).
+A route that always terminates still needs a `connectors` block; mark its connector `disabled=true` so Flow never resolves or checks it. See [Disabled connectors](../configuration/connectors.md#disabled-connectors). For a move to a new address rather than a fixed message, use [Redirect](redirect.md).

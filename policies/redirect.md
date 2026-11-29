@@ -150,7 +150,7 @@ To test a redirect, use `307` first, check the target, then switch to `308`. If 
 
 ## A route that only redirects
 
-Every route needs a `connectors` block. A route that answers every request itself, like the one above, marks its connector `disabled=true`: Flow never resolves, health checks or uses it. See [Disabled connectors](../configuration/README.md#disabled-connectors). A request that reached a route with no usable connector would get a `502`.
+Every route needs a `connectors` block. A route that answers every request itself, like the one above, marks its connector `disabled=true`: Flow never resolves, health checks or uses it. See [Disabled connectors](../configuration/connectors.md#disabled-connectors). A request that reached a route with no usable connector would get a `502`.
 
 ## Troubleshooting
 

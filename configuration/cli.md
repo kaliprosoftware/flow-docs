@@ -363,7 +363,7 @@ flow --config-kdl config.kdl --log-level warn     # quiet
 
 To redirect logs to a file instead of stdout (useful once you background the process — stdout
 otherwise has nowhere useful to go), set `output "file"` and `log-dir` in
-`system.logging.app-log`. See [Configuration](README.md#system-block) for the full
+`system.logging.app-log`. See [Configuration](system.md#system-block) for the full
 `logging` block reference, [Logging](../operations/logging.md) for what each level means, and [Operations](../operations/README.md#running-in-the-background) for why
 this matters with `--daemonize`.
 
