@@ -13,47 +13,34 @@ Flow has four kinds of policy attachment:
 - **Load balancer features** — declared inside `load-balance` on a connector (e.g. `circuit-breaker`, `health-check`); gate which backends receive requests.
 - **`logging` filters** — declared in a `logging` block on a service or route (e.g. `file-log`); run after the response is complete, observing it without changing it.
 
-## Available policies
+## All policies and features
 
-| Category | Policy | `request-filters` | `upstream-request` | `upstream-response` | What it does |
-|---|---|:---:|:---:|:---:|---|
-| Authentication | [Token authentication](token-auth.md) | ✓ | — | — | Verify a bearer/cookie/query token — JWT (JWKS or static key) or opaque token via RFC 7662 introspection |
-| Security | [IP restriction](ip-restriction.md) | ✓ | — | — | Allow or block requests by source IP (CIDR ranges) |
-| Traffic Control | [Rate limiting](rate-limiting.md) | ✓ | — | — | Cap request rates — per IP, per client, per URI, or per custom dimension |
-| Traffic Control | [Request size limit](request-size-limit.md) | ✓ | — | — | Reject request bodies over a size limit (`413`), by declared length or as the body streams |
-| Traffic Control | [Response size limit](response-size-limit.md) | — | — | ✓ | Refuse or cut off responses over a size limit, to stop bulk data extraction through one call |
-| Traffic Control | [Request termination](request-termination.md) | ✓ | — | — | Return a fixed response immediately without calling the upstream (maintenance mode, deprecated endpoints, kill switch) |
-| Traffic Control | [Redirect](redirect.md) | ✓ | — | — | Answer with an HTTP redirect without calling the upstream: http to https, a moved API or site, a retired path |
-| Transformation | [Header transform](header-transform.md) | — | ✓ | ✓ | Remove headers by regex and/or set headers on the upstream request or the response |
-| Transformation | [URI transform](uri-transform.md) | — | ✓ | — | Rewrite the path and query string sent to the backend (prefix strip, regex rewrite, query param edits), without changing the client's own request |
-| Observability | [Correlation ID](correlation-id.md) | ✓ | ✓ | ✓† | Inject or preserve a correlation ID; propagate to upstream; optionally echo in response (†only when `echo-downstream=true`) |
-| Observability | [Timing header](timing-header.md) | — | — | ✓ | Add upstream and total latency timing headers to the response |
+The complete set in one place — `path-control` filters, route-level blocks, logging, and
+load-balancer features. The **Declared in** column shows which block each goes in; attachment scope
+and the request phases are detailed in [Where policies attach](#where-policies-attach) and
+[The three phases](#the-three-phases) below.
 
-## Route-level features
+| Category | Policy / feature | Declared in | What it does |
+|---|---|---|---|
+| Authentication | [Token authentication](token-auth.md) | `path-control` | Verify a bearer/cookie/query token — JWT (JWKS or static key) or opaque token via RFC 7662 introspection |
+| Security | [IP restriction](ip-restriction.md) | `path-control` | Allow or block requests by source IP (CIDR ranges) |
+| Traffic Control | [Rate limiting](rate-limiting.md) | `path-control` | Cap request rates — per IP, per client, per URI, or per custom dimension |
+| Traffic Control | [Request size limit](request-size-limit.md) | `path-control` | Reject request bodies over a size limit (`413`), by declared length or as the body streams |
+| Traffic Control | [Response size limit](response-size-limit.md) | `path-control` | Refuse or cut off responses over a size limit, to stop bulk data extraction through one call |
+| Traffic Control | [Request termination](request-termination.md) | `path-control` | Return a fixed response immediately without calling the upstream (maintenance mode, deprecated endpoints, kill switch) |
+| Traffic Control | [Redirect](redirect.md) | `path-control` | Answer with an HTTP redirect without calling the upstream: http to https, a moved API or site, a retired path |
+| Transformation | [Header transform](header-transform.md) | `path-control` | Remove headers by regex and/or set headers on the upstream request or the response |
+| Transformation | [URI transform](uri-transform.md) | `path-control` | Rewrite the path and query string sent to the backend (prefix strip, regex rewrite, query param edits), without changing the client's own request |
+| Observability | [Correlation ID](correlation-id.md) | `path-control` | Inject or preserve a correlation ID; propagate to upstream; optionally echo in response |
+| Observability | [Timing header](timing-header.md) | `path-control` | Add upstream and total latency timing headers to the response |
+| Caching | [Cache response](cache-response.md) | `route` block | Cache upstream responses in memory; serve hits without contacting the backend |
+| Browser access | [CORS](cors.md) | `route` or service block | Let browser applications on other origins call the route: answers preflight requests itself and adds the `Access-Control-*` headers |
+| Observability | [File-log](file-log.md) | `logging` block | Write one JSON line per request — status, timing, bytes, and named header/query captures — to a file, stdout, or stderr |
+| Resilience | [Health checking](health-checking.md) | `load-balance` on a connector | Active (synthetic HTTP probes) and passive (circuit breaking) backend failure detection — use one or both |
+| Resilience | [Circuit breaker](circuit-breaker.md) | `load-balance` on a connector | Trips a backend when its error rate exceeds a threshold, recovers automatically (the passive side of health checking) |
 
-These are configured as blocks directly on a `route`, not inside `path-control`.
-
-| Category | Feature | What it does |
-|---|---|---|
-| Caching | [Cache response](cache-response.md) | Cache upstream responses in memory; serve hits without contacting the backend |
-| Browser access | [CORS](cors.md) | Let browser applications on other origins call the route: answers preflight requests itself and adds the `Access-Control-*` headers. Also configurable on a service as the default for its routes |
-
-## Logging
-
-Configured as a `logging` block on a service or route, not inside `path-control`.
-
-| Category | Feature | What it does |
-|---|---|---|
-| Observability | [File-log](file-log.md) | Write one JSON line per request — status, timing, bytes, and named header/query captures — to a file, stdout, or stderr |
-
-## Load balancer features
-
-These are configured inside a `load-balance` block on a connector, not in `path-control` or on a route. They act on backend selection, not on individual request/response headers.
-
-| Category | Feature | What it does |
-|---|---|---|
-| Resilience | [Health checking](health-checking.md) | Active (synthetic HTTP probes) and passive (circuit breaking) backend failure detection — use one or both |
-| Resilience | [Circuit breaker](circuit-breaker.md) | Full reference for passive health checking — trips a backend when its error rate exceeds a threshold, recovers automatically |
+The four kinds of attachment are summarized above; the table's **Declared in** column maps each entry
+to one of them.
 
 ## Where policies attach
 
@@ -158,7 +145,7 @@ For example, putting `token-auth` in `upstream-response` produces an error like:
 filter 'token-auth' is not valid in upstream-response — place it in request-filters
 ```
 
-The fix is always to move the filter to a block it supports. The [Available policies](#available-policies) table shows which phases each policy accepts (✓) and which it does not (—). A policy placed in a — column will always be rejected.
+The fix is always to move the filter to a block it supports. [The three phases](#the-three-phases) shows which filters each phase accepts. A filter placed in a phase it does not support will always be rejected.
 
 **This is enforced at load, not at request time.** A misconfigured policy cannot silently pass traffic through or apply to the wrong requests — the process will not start until the config is corrected.
 
@@ -180,6 +167,14 @@ spans all three phases: declare it in `request-filters` and it automatically run
 `upstream-request` (to propagate the ID) and, when `echo-downstream=true`, in `upstream-response`
 (to include the ID in the response). You do not declare it in the other phase blocks — one
 declaration covers all three.
+
+Which filter runs in which phase:
+
+| Phase | Filters |
+|---|---|
+| `request-filters` | [token-auth](token-auth.md), [ip-restriction](ip-restriction.md), [rate-limit](rate-limiting.md), [request-size-limit](request-size-limit.md), [request-termination](request-termination.md), [redirect](redirect.md), [correlation-id](correlation-id.md) |
+| `upstream-request` | [header-transform](header-transform.md), [uri-transform](uri-transform.md), [correlation-id](correlation-id.md) (propagates automatically) |
+| `upstream-response` | [header-transform](header-transform.md), [response-size-limit](response-size-limit.md), [timing-header](timing-header.md), [correlation-id](correlation-id.md) (when `echo-downstream=true`) |
 
 ## Filter syntax
 
