@@ -1,9 +1,9 @@
 # Configuration Reference
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](protocols.md) • [Routing](routing.md) • [Policies](policies.md) • [Performance](performance.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
+> **Looking for something specific?** [Protocols](../protocols/README.md) • [Routing](routing.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
 
 Flow is configured with a single [KDL](https://kdl.dev) file, passed with `--config-kdl`.
 The file has two top-level blocks: `system` and `services`.
@@ -50,7 +50,7 @@ the second occurrence.
 | `system.logging` | `app-log` | `file-log-destination` |
 | `system.logging.app-log` | `level`, `output`, `log-dir` | — |
 | `system.logging.access-log` | *(reserved — content ignored)* | — |
-| `system.logging.file-log-destination` | `name`, `output`, `path`, `queue-capacity`, `overflow-policy`, `evict-high-watermark`, `evict-low-watermark`, `buffer-bytes`, `flush-interval-ms`, `inactive-timeout-ms`, `max-retries`, `retry-delay-ms`, `write-timeout-ms`, `io-pool-size`, `overflow-cooldown-ms`, `high-watermark`, `capacity-warning-threshold` — each once; see [file-log](policies/file-log.md) | — |
+| `system.logging.file-log-destination` | `name`, `output`, `path`, `queue-capacity`, `overflow-policy`, `evict-high-watermark`, `evict-low-watermark`, `buffer-bytes`, `flush-interval-ms`, `inactive-timeout-ms`, `max-retries`, `retry-delay-ms`, `write-timeout-ms`, `io-pool-size`, `overflow-cooldown-ms`, `high-watermark`, `capacity-warning-threshold` — each once; see [file-log](../policies/file-log.md) | — |
 | A service or route's `logging` block | — | `filter` nodes (`kind="file-log"`) |
 | `system.metrics` | `listen`, `enabled`, `tls`, `auth`, `allow`, `insecure-allow-public`, `groups` | — |
 | `system.metrics.groups` | `dns`, `bandwidth` | — |
@@ -60,7 +60,7 @@ the second occurrence.
 | `listeners` | — | listener address lines |
 | `routes` | — | `route` blocks (route names must be unique within the service) |
 | A route | `name`, `match`, `connectors`, `allowed-methods`, `allowed-protocols`, `path-control`, `cache-response`, `cors`, `downstream-read-timeout`, `downstream-write-timeout` | — |
-| `cors` | `allow-origins`, `allow-methods`, `allow-headers`, `expose-headers`, `expose-flow-headers`, `allow-credentials`, `max-age-secs`, `preflight-status`, `allow-private-network`, `enabled` (route level only) — each once; see [CORS](policies/cors.md) | — |
+| `cors` | `allow-origins`, `allow-methods`, `allow-headers`, `expose-headers`, `expose-flow-headers`, `allow-credentials`, `max-age-secs`, `preflight-status`, `allow-private-network`, `enabled` (route level only) — each once; see [CORS](../policies/cors.md) | — |
 | `match` | the matcher | sub-matchers inside `all` / `any` |
 | `connectors` | `load-balance` | backend address lines |
 | A connector | each attribute (`proto`, `tls-sni`, `max-h2-streams`, `disabled`, timeouts…) — each once | — |
@@ -121,16 +121,16 @@ system {
 | `threads-per-service` | Worker threads per service. Set this to your **core count**. Hyperthreading does not help a CPU-bound proxy. |
 | `daemonize` | Run in the background. If `true`, `pid-file` **must** be set. |
 | `pid-file` | Absolute path to the PID file used when daemonizing. |
-| `upgrade-socket` | Absolute path to the Unix socket used for zero-downtime upgrades. See [Operations](operations.md). |
+| `upgrade-socket` | Absolute path to the Unix socket used for zero-downtime upgrades. See [Operations](../operations/README.md). |
 | `ca-file` | A CA bundle trusted for **all** outgoing upstream TLS connections. Use when every upstream shares one private CA. For per-upstream CAs, use `ca-cert-path` on the connector instead. |
-| `metrics` | A Prometheus metrics endpoint on its own `IP:port` listener (`listen`), with `enabled false` to switch it off, `tls cert-path="…" key-path="…"` to serve it over TLS, `auth { basic … }`/`auth { bearer … }` to require a credential, `allow { cidr "…" }` to restrict which source addresses may scrape, and `groups { dns true  bandwidth true  latency-breakdown true }` for optional series. Off unless the block is present. A non-loopback `listen` with `tls`/`auth`/`allow` all absent is refused unless `insecure-allow-public true` is set. See [Metrics](metrics.md). |
+| `metrics` | A Prometheus metrics endpoint on its own `IP:port` listener (`listen`), with `enabled false` to switch it off, `tls cert-path="…" key-path="…"` to serve it over TLS, `auth { basic … }`/`auth { bearer … }` to require a credential, `allow { cidr "…" }` to restrict which source addresses may scrape, and `groups { dns true  bandwidth true  latency-breakdown true }` for optional series. Off unless the block is present. A non-loopback `listen` with `tls`/`auth`/`allow` all absent is refused unless `insecure-allow-public true` is set. See [Metrics](../operations/metrics.md). |
 | `real-ip-source` | How to resolve the effective client IP. `"peer"` (default), `"xff"` (X-Forwarded-For), or `"header:<name>"` (single named header). Requires `trusted-proxies` when not `"peer"`. See [Real client IP](#real-client-ip) below. |
 
 ### `logging.app-log`
 
 Flow's own application log — startup, config validation, warnings, errors, upgrade events.
 Not per-request access logging — see [`logging.file-log-destination`](#loggingfile-log-destination)
-and [file-log](policies/file-log.md) below for that. [Logging](logging.md) covers what each log
+and [file-log](../policies/file-log.md) below for that. [Logging](../operations/logging.md) covers what each log
 carries, what each level means, and what is not logged.
 
 | Setting | Meaning |
@@ -145,12 +145,12 @@ directly under `system` it is refused, with a message saying where it belongs.
 `output "file"` works with or without `daemonize`. The two are independent — but `daemonize
 true` does **not** imply file output: leave `output` at `"stdout"` while daemonizing and the
 logs go to a detached stdout, which is to say nowhere. See
-[Operations](operations.md#running-in-the-background).
+[Operations](../operations/README.md#running-in-the-background).
 
 > `upgrade` is deliberately **not** settable in the file — it must be passed on the CLI.
 
 > The **license file** is also not part of this block — like `upgrade`, it's CLI/environment
-> only (`--license-file` / `FLOW_LICENSE_FILE`). See [Licensing](license.md).
+> only (`--license-file` / `FLOW_LICENSE_FILE`). See [Licensing](../operations/license.md).
 
 ### `logging.access-log` (reserved)
 
@@ -162,7 +162,7 @@ be changed later. This is unrelated to `file-log-destination` below.
 
 Per-request access logging — the `file-log` policy — writes to one or more named
 destinations declared here. Full reference, including named capture, retry and circuit-breaker
-behavior: [file-log](policies/file-log.md).
+behavior: [file-log](../policies/file-log.md).
 
 ```kdl
 system {
@@ -178,26 +178,26 @@ system {
 | `output` | `"stdout"` | `"stdout"`, `"stderr"`, or `"file"` (requires `path`). |
 | `path` | — | File path. Required when `output` is `"file"`; rejected otherwise. |
 | `queue-capacity` | 10000 | Records held in memory between the request thread and the writer thread before `overflow-policy` decides what happens next. |
-| `overflow-policy` | `"reject-newest"` | `"reject-newest"` (drop the new record) or `"evict-oldest"` (drop the oldest queued batch instead) — see [file-log](policies/file-log.md#queue-overflow). |
+| `overflow-policy` | `"reject-newest"` | `"reject-newest"` (drop the new record) or `"evict-oldest"` (drop the oldest queued batch instead) — see [file-log](../policies/file-log.md#queue-overflow). |
 | `evict-high-watermark` | 0.9 | `overflow-policy="evict-oldest"` only. Fraction (over 0, at most 1) of `queue-capacity` at or above which a batch eviction runs. Rejected under `"reject-newest"`. |
 | `evict-low-watermark` | 0.7 | `overflow-policy="evict-oldest"` only. Fraction (over 0, at most 1, and less than `evict-high-watermark`) a batch eviction stops at. Rejected under `"reject-newest"`. |
 | `buffer-bytes` | 65536 | Bytes accumulated before a flush. |
 | `flush-interval-ms` | 1000 | Flush at most this long after the first record in a batch, even if the buffer isn't full. |
-| `inactive-timeout-ms` | 200 | Flush this long after the *most recent* record if no new one arrives — catches a batch's tail sooner than `flush-interval-ms` once traffic goes quiet. For a low-throughput destination, raise this (or set it close to `flush-interval-ms`) to avoid flushing nearly every record individually — see [file-log](policies/file-log.md#buffering-and-flush-triggers). |
+| `inactive-timeout-ms` | 200 | Flush this long after the *most recent* record if no new one arrives — catches a batch's tail sooner than `flush-interval-ms` once traffic goes quiet. For a low-throughput destination, raise this (or set it close to `flush-interval-ms`) to avoid flushing nearly every record individually — see [file-log](../policies/file-log.md#buffering-and-flush-triggers). |
 | `max-retries` | 3 | Retries for a write that fails fast (not one that hangs — see `write-timeout-ms`). |
 | `retry-delay-ms` | 100 | Delay between retries, and between recovery probes once retries are exhausted. |
-| `write-timeout-ms` | 500 | How long a write is given before a second, independent attempt races it — see [file-log](policies/file-log.md#write-hangs-the-watchdog-pool). |
-| `io-pool-size` | 2 | Bounds how many write attempts (the primary plus any watchdog-spawned fresh ones) can ever be concurrently stuck for one destination — see [file-log](policies/file-log.md#write-hangs-the-watchdog-pool). |
-| `overflow-cooldown-ms` | 5000 | How long after this destination's circuit closes and its queue occupancy drops below `high-watermark` before `errors-only` sampling is no longer forced on every filter pointing at it — see [file-log](policies/file-log.md#adaptive-sampling). |
-| `high-watermark` | 0.9 | Fraction (over 0, at most 1) of `queue-capacity` at or above which `errors-only` sampling is forced, independent of whether the circuit is open — see [file-log](policies/file-log.md#adaptive-sampling). |
-| `capacity-warning-threshold` | 0.8 | Fraction (over 0, at most 1) of `queue-capacity` at or above which a `WARN` is logged — purely observational, never changes sampling — see [file-log](policies/file-log.md#capacity-warnings). |
+| `write-timeout-ms` | 500 | How long a write is given before a second, independent attempt races it — see [file-log](../policies/file-log.md#write-hangs-the-watchdog-pool). |
+| `io-pool-size` | 2 | Bounds how many write attempts (the primary plus any watchdog-spawned fresh ones) can ever be concurrently stuck for one destination — see [file-log](../policies/file-log.md#write-hangs-the-watchdog-pool). |
+| `overflow-cooldown-ms` | 5000 | How long after this destination's circuit closes and its queue occupancy drops below `high-watermark` before `errors-only` sampling is no longer forced on every filter pointing at it — see [file-log](../policies/file-log.md#adaptive-sampling). |
+| `high-watermark` | 0.9 | Fraction (over 0, at most 1) of `queue-capacity` at or above which `errors-only` sampling is forced, independent of whether the circuit is open — see [file-log](../policies/file-log.md#adaptive-sampling). |
+| `capacity-warning-threshold` | 0.8 | Fraction (over 0, at most 1) of `queue-capacity` at or above which a `WARN` is logged — purely observational, never changes sampling — see [file-log](../policies/file-log.md#capacity-warnings). |
 
-> **Preview:** `file-log`. See [file-log](policies/file-log.md) and [Roadmap](roadmap.md#observability).
+> **Preview:** `file-log`. See [file-log](../policies/file-log.md) and [Roadmap](../roadmap.md#observability).
 
 ### Real client IP
 
 By default Flow uses the raw TCP peer address as the client IP for all IP-based policies
-([ip-restriction](policies/ip-restriction.md), [rate limiting](policies/rate-limiting.md)
+([ip-restriction](../policies/ip-restriction.md), [rate limiting](../policies/rate-limiting.md)
 `key-from="source-ip"`, and load-balancing hashing). When Flow sits behind a proxy, CDN, or
 cloud load balancer, that peer address is the proxy's address — not the real client's.
 
@@ -307,7 +307,7 @@ real client IP for routing and policies — that is governed by `real-ip-source`
 
 ### `metrics`
 
-Prometheus endpoint. Off unless the block is present. Full reference, including every rule and error: [Metrics](metrics.md#turning-it-on).
+Prometheus endpoint. Off unless the block is present. Full reference, including every rule and error: [Metrics](../operations/metrics.md#turning-it-on).
 
 ```kdl
 system {
@@ -338,13 +338,13 @@ system {
 | `enabled` | `true` | `true` / `false` |
 | `tls.cert-path` / `tls.key-path` | — | Paths to a PEM cert/key pair; both or neither |
 | `auth.basic.username` | — | Required with `basic`; a plain value, not a secret |
-| `auth.basic.password-env` / `password-file` | — | Exactly one; see [Metrics](metrics.md#securing-the-endpoint) |
-| `auth.bearer.token-env` / `token-file` | — | Exactly one; see [Metrics](metrics.md#securing-the-endpoint) |
+| `auth.basic.password-env` / `password-file` | — | Exactly one; see [Metrics](../operations/metrics.md#securing-the-endpoint) |
+| `auth.bearer.token-env` / `token-file` | — | Exactly one; see [Metrics](../operations/metrics.md#securing-the-endpoint) |
 | `allow.cidr` | unrestricted | Repeatable; a valid IPv4 or IPv6 CIDR range |
-| `insecure-allow-public` | `false` | `true` / `false`; see [Metrics](metrics.md#insecure-allow-public) |
+| `insecure-allow-public` | `false` | `true` / `false`; see [Metrics](../operations/metrics.md#insecure-allow-public) |
 | `groups.dns` | `false` | `true` / `false` |
 | `groups.bandwidth` | `false` | `true` / `false` |
-| `groups.latency-breakdown` | `false` | `true` / `false` — the four per-phase latency histograms (see [Metrics](metrics.md#optional-groups)) |
+| `groups.latency-breakdown` | `false` | `true` / `false` — the four per-phase latency histograms (see [Metrics](../operations/metrics.md#optional-groups)) |
 
 ---
 
@@ -732,7 +732,7 @@ downstream-read-timeout "None"   // WebSocket — unbounded
 downstream-read-timeout 3600     // generous-but-bounded (1 hour)
 ```
 
-`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](non-rest-protocols.md)
+`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../protocols/non-rest-protocols.md)
 for full SSE and WebSocket configuration examples.
 
 ### `downstream-write-timeout` (optional)
@@ -748,7 +748,7 @@ Controls the downstream H1 write timeout for this route. There is **no write tim
 downstream-write-timeout 30    // drop clients that stall for > 30 s on a write
 ```
 
-`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](non-rest-protocols.md)
+`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../protocols/non-rest-protocols.md)
 for streaming protocol configuration examples.
 
 ### Choosing timeouts by traffic type
@@ -880,7 +880,7 @@ services {
 }
 ```
 
-For TLS from gRPC clients, give the listener a certificate and key (`cert-path`, `key-path`), keep `offer-h2=true`, and use `allowed-protocols "grpcs"`. For TLS to the backend, use `proto="grpcs"` with `tls-sni` on the connector. See [Non-REST Protocols](non-rest-protocols.md) for the SSE, WebSocket, and gRPC details.
+For TLS from gRPC clients, give the listener a certificate and key (`cert-path`, `key-path`), keep `offer-h2=true`, and use `allowed-protocols "grpcs"`. For TLS to the backend, use `proto="grpcs"` with `tls-sni` on the connector. See [Non-REST Protocols](../protocols/non-rest-protocols.md) for the SSE, WebSocket, and gRPC details.
 
 ---
 
@@ -1072,7 +1072,7 @@ connectors {
 }
 ```
 
-All fields except `health-check "Active"` are optional. For what each field does, how probing works, and when to combine it with circuit breaking, see [Health checking](policies/health-checking.md).
+All fields except `health-check "Active"` are optional. For what each field does, how probing works, and when to combine it with circuit breaking, see [Health checking](../policies/health-checking.md).
 
 ### Circuit breaking
 
@@ -1096,11 +1096,11 @@ connectors {
 }
 ```
 
-All fields are optional. `bucket-count` (default `10`, at least `2`) is valid only with `window-strategy "TimeBuckets"`. For what each field does, the state machine, the window strategies, and tuning, see [Circuit breaker](policies/circuit-breaker.md).
+All fields are optional. `bucket-count` (default `10`, at least `2`) is valid only with `window-strategy "TimeBuckets"`. For what each field does, the state machine, the window strategies, and tuning, see [Circuit breaker](../policies/circuit-breaker.md).
 
 ### Disabled connectors
 
-`disabled=true` marks a connector Flow never uses: it is not resolved, not health checked, not part of the circuit breaker, and never chosen. It is for a route that answers every request itself, such as a [permanent redirect](policies/redirect.md) or a maintenance response, where the connector exists only because every route needs a `connectors` block.
+`disabled=true` marks a connector Flow never uses: it is not resolved, not health checked, not part of the circuit breaker, and never chosen. It is for a route that answers every request itself, such as a [permanent redirect](../policies/redirect.md) or a maintenance response, where the connector exists only because every route needs a `connectors` block.
 
 ```kdl
 connectors {
@@ -1167,7 +1167,7 @@ prior-knowledge h2c or the connection fails.
 
 Use h2c to drop upstream TLS crypto while keeping HTTP/2 multiplexing. It is the fastest
 configuration Flow offers, but the hop is unencrypted — only use it on trusted internal
-networks. See [Performance](performance.md).
+networks. See [Performance](../performance/README.md).
 
 > ⚠️ **`verify-cert=false` disables all certificate validation** for that connector,
 > including against forged certificates. Development and testing only.
@@ -1234,7 +1234,7 @@ path-control {
 }
 ```
 
-See [Policies](policies.md) for every available filter and its options.
+See [Policies](../policies/README.md) for every available filter and its options.
 
 ---
 
@@ -1246,4 +1246,4 @@ A few settings can also be given on the command line. The interaction is **not**
 `--license-file` (and its `FLOW_LICENSE_FILE` env-var equivalent) has no config-file form at
 all — the license is checked independently of this file, before it's even parsed.
 
-See the [Command-line reference](cli.md) and [Licensing](license.md) for the details.
+See the [Command-line reference](cli.md) and [Licensing](../operations/license.md) for the details.

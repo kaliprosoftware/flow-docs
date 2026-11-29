@@ -816,5 +816,5 @@ Without the header, or with a malformed/expired token, you'll get a `401` with a
 
 ## Related
 
-- [Policies index](../policies.md)
-- [Design decisions](../design-decisions.md) — choosing between JWKS and static keys
+- [Policies index](README.md)
+- [Design decisions](../evaluate/design-decisions.md) — choosing between JWKS and static keys

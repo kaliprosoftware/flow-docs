@@ -1,9 +1,9 @@
 # Operations
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
 > **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](protocols.md) • [Configuration Reference](configuration.md) • [Routing](routing.md) • [Performance](performance.md)
+> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 
 Running Flow in production: process management, zero-downtime upgrades, sizing and capacity. For what Flow writes and where, see [Logging](logging.md).
 
@@ -62,7 +62,7 @@ system {
 }
 ```
 
-Flow writes to `<log-dir>/flow-application.log`. See [Configuration](configuration.md#loggingapp-log)
+Flow writes to `<log-dir>/flow-application.log`. See [Configuration](../configuration/README.md#loggingapp-log)
 for the full `logging.app-log` reference.
 
 ---
@@ -79,7 +79,7 @@ Flow reacts to three signals:
 
 The 5-minute grace period is fixed today. If you run Flow under an orchestrator that sends `SIGTERM` and then `SIGKILL` after a shorter delay (Kubernetes waits 30 seconds by default), raise that delay, for example with `terminationGracePeriodSeconds: 300`, or requests still in flight are cut when the process is killed.
 
-> **Planned:** a configurable shutdown timeout that exits as soon as connections drain. See [Roadmap](roadmap.md#operations).
+> **Planned:** a configurable shutdown timeout that exits as soon as connections drain. See [Roadmap](../roadmap.md#operations).
 
 ---
 
@@ -160,7 +160,7 @@ flow --config-kdl config.kdl --log-level info
 ```
 
 Flow has two logs — the application log (Flow's own startup, configuration faults and runtime
-faults) and per-request records (opt-in, via the [`file-log`](policies/file-log.md) policy).
+faults) and per-request records (opt-in, via the [`file-log`](../policies/file-log.md) policy).
 There is no per-request record by default.
 
 See [Logging](logging.md) for what each carries, what each level means, how to write the
@@ -199,7 +199,7 @@ Two operational rules follow from it:
 **Measure your own workload** rather than relying on published figures — and run each test for
 at least 10–15 minutes, because shorter runs overstate capacity.
 
-See **[Performance](performance.md)** for what happens past the ceiling, the capacity figures per
+See **[Performance](../performance/README.md)** for what happens past the ceiling, the capacity figures per
 configuration, and guidance on benchmarking your own setup. Scaling guidance — adding cores,
 and running multiple instances behind a load balancer — is there too.
 
@@ -207,7 +207,7 @@ and running multiple instances behind a load balancer — is there too.
 
 ## Detecting failing backends
 
-Flow can find failing backends in two ways: active health checking, which probes each backend on a timer and catches backends that are down, and circuit breaking, which watches real request outcomes and catches backends that are up but failing. Use both for defense in depth. See [Health checking](policies/health-checking.md) and [Circuit breaker](policies/circuit-breaker.md) for the configuration and tuning.
+Flow can find failing backends in two ways: active health checking, which probes each backend on a timer and catches backends that are down, and circuit breaking, which watches real request outcomes and catches backends that are up but failing. Use both for defense in depth. See [Health checking](../policies/health-checking.md) and [Circuit breaker](../policies/circuit-breaker.md) for the configuration and tuning.
 
 Operationally, alert when Flow starts returning 502s, and track the delivered request rate and error rate in the [metrics](metrics.md). For what Flow does when every backend is affected, see [How Flow Behaves](behavior.md#upstream-failures).
 
@@ -231,4 +231,4 @@ To resolve, pick one:
 - **HTTP/1.1 is acceptable for this backend** — change the connector to `proto="h2-or-h1"`,
   which uses HTTP/2 when the backend supports it and HTTP/1.1 otherwise.
 - **The backend speaks cleartext HTTP/2** — use `proto="h2-only" allow-h2c=true` and no
-  `tls-sni` (see [Configuration](configuration.md)).
+  `tls-sni` (see [Configuration](../configuration/README.md)).

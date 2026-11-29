@@ -97,7 +97,7 @@ overstates capacity for both products — see [Test setup](#test-setup) below).
 | **Best configuration of each** | **28,000** | **19,000** | 1.47× |
 
 All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run
-sweep](../performance.md) for the underlying data. APISIX's 16,500 and 3,100 figures are also
+sweep](../performance/README.md) for the underlying data. APISIX's 16,500 and 3,100 figures are also
 sustained-confirmed (see [Test setup](#test-setup) below), making both rows validated-vs-validated
 comparisons. Flow's TLS-H2-client/HTTP/1.1-backend and cleartext h2c-client/HTTP/1.1-backend
 rows are genuinely apples-to-apples against APISIX's 10,600 and 19,000 figures (same hop shape);
@@ -220,7 +220,7 @@ Flow has no sharp cliff past its ceiling — the transition is a smooth degradat
 Flow's sustained-tested configurations (TLS-H2, cleartext h2c, h2c-client/H1-backend) show a
 **graceful plateau** past their ceiling: delivered throughput flattens and latency rises
 smoothly, with no collapse — see [what happens past the
-ceiling](../performance.md#what-happens-past-the-ceiling--read-this-before-you-set-a-rate) for a
+ceiling](../performance/README.md#what-happens-past-the-ceiling--read-this-before-you-set-a-rate) for a
 worked example. Both products now read the same way in this section:
 
 - **Flow**: CPU-bound, and degrades gracefully. Past the sustained ceiling, delivered throughput
@@ -384,10 +384,10 @@ one hardware class, with a trivial endpoint.
   necessarily the same CPU generation/instance type — see each product's own test-setup notes.
 
 Figures are specific to APISIX 3.x as of the test dates above and Flow as of its own
-[performance page](../performance.md). Both projects change over time; re-run comparable
+[performance page](../performance/README.md). Both projects change over time; re-run comparable
 benchmarks to check current behaviour.
 
 For Flow's own performance characteristics across configurations, independent of any
-comparison, see [Performance](../performance.md). See also the [glossary](glossary.md) and
+comparison, see [Performance](../performance/README.md). See also the [glossary](glossary.md) and
 [comparisons overview](README.md). For comparisons against other gateways, see
 [Kong Enterprise](kong.md) and [KrakenD CE](krakend.md).

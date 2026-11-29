@@ -2,8 +2,8 @@
 
 > **New here?** You're in the right place
 > **Want more context?** See [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
 
 This guide takes you from an empty directory to a working gateway in a few minutes.
 
@@ -18,7 +18,7 @@ This guide takes you from an empty directory to a working gateway in a few minut
 ## Prerequisites
 
 - The `flow` binary (or a Docker image — see above if you are on Windows)
-- A valid **license file** — Flow refuses to start without one; see [Licensing](license.md)
+- A valid **license file** — Flow refuses to start without one; see [Licensing](../operations/license.md)
 - A backend service to proxy to — anything that answers HTTP will do
 
 Check that the binary runs:
@@ -30,7 +30,7 @@ flow --help
 ## Your first config
 
 Flow is configured with a single [KDL](https://kdl.dev) file. Create `myconfig.kdl`, or start
-from [`examples/quickstart.kdl`](examples/quickstart.kdl) — see [Examples](examples.md) for more
+from [`examples/quickstart.kdl`](../examples/quickstart.kdl) — see [Examples](examples.md) for more
 complete, working configs.
 
 ```kdl
@@ -88,7 +88,7 @@ flow --config-kdl myconfig.kdl --license-file /path/to/license.json
 ```
 
 > If Flow exits immediately with a license error instead of starting, see
-> [Licensing](license.md) — this is a separate check from your config file, and happens first.
+> [Licensing](../operations/license.md) — this is a separate check from your config file, and happens first.
 
 Then send a request:
 
@@ -185,12 +185,12 @@ through to the second.
 > separate `routes { }` blocks is rejected when the config loads.
 
 Every route needs a `name` that is unique within its service (for example `name "api"`);
-see [the `name` setting](configuration.md#name-required).
+see [the `name` setting](../configuration/README.md#name-required).
 
 ## Where to go next
 
-- [Configuration](configuration.md) — every option, including upstream TLS and tuning
-- [Routing](routing.md) — header matching, SNI, regex, and how ties are scored
-- [Policies](policies.md) — rate limiting, IP blocking, header rewriting
-- [Performance](performance.md) — how fast Flow goes, and how to keep it there
-- [Licensing](license.md) — how the license file works, and what to do if Flow won't start
+- [Configuration](../configuration/README.md) — every option, including upstream TLS and tuning
+- [Routing](../configuration/routing.md) — header matching, SNI, regex, and how ties are scored
+- [Policies](../policies/README.md) — rate limiting, IP blocking, header rewriting
+- [Performance](../performance/README.md) — how fast Flow goes, and how to keep it there
+- [Licensing](../operations/license.md) — how the license file works, and what to do if Flow won't start

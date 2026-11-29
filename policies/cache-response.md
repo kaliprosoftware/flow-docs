@@ -217,4 +217,4 @@ Internet
 - [Token authentication](token-auth.md) — required upstream of `identity-from "client-id"`, `"tenant-id"`, and `"claim:"`; configures which claims map to `client_id` and `tenant_id`
 - [Rate limiting](rate-limiting.md) — use alongside `cache-response` to protect cached routes from abuse; `key-from "client-id"` uses the same identity set by `token-auth`
 - [Timing header](timing-header.md) — recomputed fresh on a hit, never replayed from the original miss
-- [Policies](../policies.md)
+- [Policies](README.md)

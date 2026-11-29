@@ -2,9 +2,9 @@
 
 What Flow writes, where it goes, and how to configure it.
 
-> **Running Flow?** See [Operations](operations.md)
-> **Config syntax?** See [Configuration](configuration.md#loggingapp-log)
-> **Per-request fields?** See [file-log](policies/file-log.md)
+> **Running Flow?** See [Operations](README.md)
+> **Config syntax?** See [Configuration](../configuration/README.md#loggingapp-log)
+> **Per-request fields?** See [file-log](../policies/file-log.md)
 
 ## Flow has two logs
 
@@ -16,15 +16,15 @@ They answer different questions, are configured separately, and never share a de
 | Content | startup and shutdown, configuration faults, DNS changes, background tasks, upstream faults | status, timing, bytes, named headers and query parameters |
 | Format | plain text | JSON, one object per line |
 | On by default | yes, to stdout | **no** |
-| Where it goes | stdout, or `<log-dir>/flow-application.log` | wherever the [`file-log`](policies/file-log.md) policy points |
+| Where it goes | stdout, or `<log-dir>/flow-application.log` | wherever the [`file-log`](../policies/file-log.md) policy points |
 | Volume controlled by | `level` | the policy's own sampling |
 
 The dividing line between them: **nothing a client sends can change how much Flow writes to
 the application log.** Anything that happens once per request belongs in a request record.
 
 That has a consequence worth knowing before you need it. A refused request — a `429` from
-[rate limiting](policies/rate-limiting.md), a `403` from [IP restriction](policies/ip-restriction.md),
-a `413` from a [size limit](policies/request-size-limit.md) — does **not** appear in the
+[rate limiting](../policies/rate-limiting.md), a `403` from [IP restriction](../policies/ip-restriction.md),
+a `413` from a [size limit](../policies/request-size-limit.md) — does **not** appear in the
 application log at `info`. It is a fact about one request, not about Flow.
 
 ## The application log
@@ -53,7 +53,7 @@ about Flow's own state and the state of what it depends on.
 
 - A backend becoming unreachable.
 - A DNS answer that changes or empties a backend pool.
-- A JWKS refresh failing, so [token authentication](policies/token-auth.md) is running on
+- A JWKS refresh failing, so [token authentication](../policies/token-auth.md) is running on
   last-known-good keys.
 - Records being dropped because a request-record destination cannot keep up.
 
@@ -97,8 +97,8 @@ An existing `flow-application.log` is appended to, never truncated. Flow does no
 use `logrotate` or your platform's equivalent.
 
 The level can be overridden per invocation with `--log-level`, which outranks the file. See
-[Configuration](configuration.md#loggingapp-log) for the full reference and
-[CLI](cli.md) for the flag.
+[Configuration](../configuration/README.md#loggingapp-log) for the full reference and
+[CLI](../configuration/cli.md) for the flag.
 
 **Two things cannot reach the file**, whatever you configure: command-line parsing, and a
 configuration file that fails to parse at all. Neither can be routed by a configuration Flow has
@@ -107,11 +107,11 @@ not read yet, so both report on stdout.
 `output "file"` works with or without `daemonize`. The two are independent — but `daemonize
 true` does **not** imply it: leave `output` at `stdout` while daemonizing and the logs go to a
 detached stdout, which is to say nowhere. See
-[Running in the background](operations.md#running-in-the-background).
+[Running in the background](README.md#running-in-the-background).
 
 ## Request records
 
-One JSON object per request, written by attaching the [`file-log`](policies/file-log.md) policy
+One JSON object per request, written by attaching the [`file-log`](../policies/file-log.md) policy
 to a service or a route:
 
 ```kdl
@@ -155,10 +155,10 @@ authentication, and `502` by a request matching no route, a route with no reacha
 `h2-only` connector whose backend negotiated HTTP/1.1, a response that exceeded a size limit,
 and an upstream that could not be reached.
 
-[file-log](policies/file-log.md) is the full reference: every field, sampling, capturing named
+[file-log](../policies/file-log.md) is the full reference: every field, sampling, capturing named
 or all headers and query parameters, destinations, and what happens under write pressure.
 
-> **Preview:** request records may change before they are final. **Planned:** records to external sinks (HTTP, Kafka, syslog), and masking for secrets and personal data. See [Roadmap](roadmap.md#observability).
+> **Preview:** request records may change before they are final. **Planned:** records to external sinks (HTTP, Kafka, syslog), and masking for secrets and personal data. See [Roadmap](../roadmap.md#observability).
 
 ## There is no request record by default
 
@@ -175,8 +175,8 @@ before you need it, not during an incident.
 A backend going down is reported in the application log, not left to per-request records. How
 depends on whether anything is monitoring it:
 
-- With [active health checking](policies/health-checking.md) or a
-  [circuit breaker](policies/circuit-breaker.md) configured, the state change is reported when it
+- With [active health checking](../policies/health-checking.md) or a
+  [circuit breaker](../policies/circuit-breaker.md) configured, the state change is reported when it
   happens — once, not per affected request.
 - With **neither** configured, Flow has no notion of backend state, so there is no state change
   to report. Each failed request logs its own `error` instead, naming the route and saying that
@@ -189,7 +189,7 @@ configure health checking in production.
 A DNS change that shrinks a backend pool is reported at `info` — Flow cannot tell a fleet
 scaling down from half a fleet failing, so it reports the change rather than judging it. A pool
 emptied after repeated empty answers is an `error`, because every request to that route then
-fails. See [DNS Resolution](dns.md).
+fails. See [DNS Resolution](../configuration/dns.md).
 
 ## What is not logged
 
@@ -199,7 +199,7 @@ specific headers or query parameters you ask for, never a body.
 ## Beyond logs
 
 - The [Prometheus metrics endpoint](metrics.md) for request counts, latency, and in-flight requests
-- The [`timing-header`](policies/timing-header.md) filter for per-request latency in response headers
+- The [`timing-header`](../policies/timing-header.md) filter for per-request latency in response headers
 - `--log-level debug` for startup diagnostics
 
-> **Planned:** OpenTelemetry tracing, and per-backend and per-policy metrics. See [Roadmap](roadmap.md#observability).
+> **Planned:** OpenTelemetry tracing, and per-backend and per-policy metrics. See [Roadmap](../roadmap.md#observability).

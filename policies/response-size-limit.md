@@ -57,7 +57,7 @@ Flow refuses to start when `override-service-limit=true` is set on a service-lev
 
 ## What the limit does not cover
 
-- **gRPC routes.** A gRPC call is a stream of messages, so a total-bytes cap would cut healthy long calls. Flow refuses to start if `response-size-limit` is set on a route declared `allowed-protocols "grpc"` or `"grpcs"` (on the route or inherited from the service). See [Non-REST Protocols](../non-rest-protocols.md#grpc).
+- **gRPC routes.** A gRPC call is a stream of messages, so a total-bytes cap would cut healthy long calls. Flow refuses to start if `response-size-limit` is set on a route declared `allowed-protocols "grpc"` or `"grpcs"` (on the route or inherited from the service). See [Non-REST Protocols](../protocols/non-rest-protocols.md#grpc).
 - **WebSocket.** The upgrade response is not a body. Once the connection is upgraded, nothing sent over it is counted, so a WebSocket route is not limited by this policy.
 - **Many calls.** The limit bounds one response. Extraction spread across many calls is for [rate limiting](rate-limiting.md).
 
@@ -113,6 +113,6 @@ services {
 
 Every block is visible; a limit that silently looks like a normal `200` would hide the very behavior it exists to stop.
 
-- **Metric.** `flow_size_limit_blocked_total{service, route, direction="response", action}` counts blocks (the same counter [Request size limit](request-size-limit.md) uses with `direction="request"`). `action` is `refused` (before any header was sent) or `truncated` (cut part-way). See [Metrics](../metrics.md#size-limits).
+- **Metric.** `flow_size_limit_blocked_total{service, route, direction="response", action}` counts blocks (the same counter [Request size limit](request-size-limit.md) uses with `direction="request"`). `action` is `refused` (before any header was sent) or `truncated` (cut part-way). See [Metrics](../operations/metrics.md#size-limits).
 - **Request counts.** A refusal counts in `flow_requests_total` as `5xx` with `source="flow"`. A cut response counts with the status the client received, usually `2xx`, so use the metric above to see it.
 - **Log.** Each block writes an error-level line with the client IP, the client identity when known, the route, the limit and where it came from (route or service), the declared or counted size, and the correlation ID.

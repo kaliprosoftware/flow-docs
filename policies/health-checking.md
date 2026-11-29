@@ -128,5 +128,5 @@ or both.
 ## Related
 
 - [Circuit breaker](circuit-breaker.md) — full circuit breaking reference (state machine, window strategies, operational guidance)
-- [Design Decisions → How should I handle backend failures?](../design-decisions.md#how-should-i-handle-backend-failures)
-- [Policies](../policies.md)
+- [Design Decisions → How should I handle backend failures?](../evaluate/design-decisions.md#how-should-i-handle-backend-failures)
+- [Policies](README.md)

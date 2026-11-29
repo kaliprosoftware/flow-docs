@@ -67,7 +67,7 @@ refused). 4xx responses are not counted — they represent client errors, not ba
 ## DNS-resolved connectors: one breaker per address
 
 "Per backend" means per resolved network address, not per connector line. A connector written
-as a bare hostname (`"api.example.com:443"`) is [DNS-discovered](../dns.md) into every A/AAAA
+as a bare hostname (`"api.example.com:443"`) is [DNS-discovered](../configuration/dns.md) into every A/AAAA
 address it resolves to, and each of those addresses gets its own independent circuit — its own
 window, its own state. There is no hostname-level aggregation.
 
@@ -148,5 +148,5 @@ load-balance {
 ## Related
 
 - [Health checking](health-checking.md) — active and passive health checking overview; active probing catches completely down backends and complements circuit breaking
-- [Design Decisions → How should I handle backend failures?](../design-decisions.md#how-should-i-handle-backend-failures) — comparison of active vs passive failure detection
-- [Policies](../policies.md)
+- [Design Decisions → How should I handle backend failures?](../evaluate/design-decisions.md#how-should-i-handle-backend-failures) — comparison of active vs passive failure detection
+- [Policies](README.md)

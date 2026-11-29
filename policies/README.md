@@ -1,10 +1,10 @@
 # Policies
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](protocols.md) • [Configuration Reference](configuration.md) • [Routing](routing.md) • [Performance](performance.md)
-> **Want a complete config?** [`examples/rest-api-gateway.kdl`](examples/rest-api-gateway.kdl) combines several policies on one route — see [Examples](examples.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
+> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
+> **Want a complete config?** [`examples/rest-api-gateway.kdl`](../examples/rest-api-gateway.kdl) combines several policies on one route — see [Examples](../getting-started/examples.md)
 
 Flow has four kinds of policy attachment:
 
@@ -17,17 +17,17 @@ Flow has four kinds of policy attachment:
 
 | Category | Policy | `request-filters` | `upstream-request` | `upstream-response` | What it does |
 |---|---|:---:|:---:|:---:|---|
-| Authentication | [Token authentication](policies/token-auth.md) | ✓ | — | — | Verify a bearer/cookie/query token — JWT (JWKS or static key) or opaque token via RFC 7662 introspection |
-| Security | [IP restriction](policies/ip-restriction.md) | ✓ | — | — | Allow or block requests by source IP (CIDR ranges) |
-| Traffic Control | [Rate limiting](policies/rate-limiting.md) | ✓ | — | — | Cap request rates — per IP, per client, per URI, or per custom dimension |
-| Traffic Control | [Request size limit](policies/request-size-limit.md) | ✓ | — | — | Reject request bodies over a size limit (`413`), by declared length or as the body streams |
-| Traffic Control | [Response size limit](policies/response-size-limit.md) | — | — | ✓ | Refuse or cut off responses over a size limit, to stop bulk data extraction through one call |
-| Traffic Control | [Request termination](policies/request-termination.md) | ✓ | — | — | Return a fixed response immediately without calling the upstream (maintenance mode, deprecated endpoints, kill switch) |
-| Traffic Control | [Redirect](policies/redirect.md) | ✓ | — | — | Answer with an HTTP redirect without calling the upstream: http to https, a moved API or site, a retired path |
-| Transformation | [Header transform](policies/header-transform.md) | — | ✓ | ✓ | Remove headers by regex and/or set headers on the upstream request or the response |
-| Transformation | [URI transform](policies/uri-transform.md) | — | ✓ | — | Rewrite the path and query string sent to the backend (prefix strip, regex rewrite, query param edits), without changing the client's own request |
-| Observability | [Correlation ID](policies/correlation-id.md) | ✓ | ✓ | ✓† | Inject or preserve a correlation ID; propagate to upstream; optionally echo in response (†only when `echo-downstream=true`) |
-| Observability | [Timing header](policies/timing-header.md) | — | — | ✓ | Add upstream and total latency timing headers to the response |
+| Authentication | [Token authentication](token-auth.md) | ✓ | — | — | Verify a bearer/cookie/query token — JWT (JWKS or static key) or opaque token via RFC 7662 introspection |
+| Security | [IP restriction](ip-restriction.md) | ✓ | — | — | Allow or block requests by source IP (CIDR ranges) |
+| Traffic Control | [Rate limiting](rate-limiting.md) | ✓ | — | — | Cap request rates — per IP, per client, per URI, or per custom dimension |
+| Traffic Control | [Request size limit](request-size-limit.md) | ✓ | — | — | Reject request bodies over a size limit (`413`), by declared length or as the body streams |
+| Traffic Control | [Response size limit](response-size-limit.md) | — | — | ✓ | Refuse or cut off responses over a size limit, to stop bulk data extraction through one call |
+| Traffic Control | [Request termination](request-termination.md) | ✓ | — | — | Return a fixed response immediately without calling the upstream (maintenance mode, deprecated endpoints, kill switch) |
+| Traffic Control | [Redirect](redirect.md) | ✓ | — | — | Answer with an HTTP redirect without calling the upstream: http to https, a moved API or site, a retired path |
+| Transformation | [Header transform](header-transform.md) | — | ✓ | ✓ | Remove headers by regex and/or set headers on the upstream request or the response |
+| Transformation | [URI transform](uri-transform.md) | — | ✓ | — | Rewrite the path and query string sent to the backend (prefix strip, regex rewrite, query param edits), without changing the client's own request |
+| Observability | [Correlation ID](correlation-id.md) | ✓ | ✓ | ✓† | Inject or preserve a correlation ID; propagate to upstream; optionally echo in response (†only when `echo-downstream=true`) |
+| Observability | [Timing header](timing-header.md) | — | — | ✓ | Add upstream and total latency timing headers to the response |
 
 ## Route-level features
 
@@ -35,8 +35,8 @@ These are configured as blocks directly on a `route`, not inside `path-control`.
 
 | Category | Feature | What it does |
 |---|---|---|
-| Caching | [Cache response](policies/cache-response.md) | Cache upstream responses in memory; serve hits without contacting the backend |
-| Browser access | [CORS](policies/cors.md) | Let browser applications on other origins call the route: answers preflight requests itself and adds the `Access-Control-*` headers. Also configurable on a service as the default for its routes |
+| Caching | [Cache response](cache-response.md) | Cache upstream responses in memory; serve hits without contacting the backend |
+| Browser access | [CORS](cors.md) | Let browser applications on other origins call the route: answers preflight requests itself and adds the `Access-Control-*` headers. Also configurable on a service as the default for its routes |
 
 ## Logging
 
@@ -44,7 +44,7 @@ Configured as a `logging` block on a service or route, not inside `path-control`
 
 | Category | Feature | What it does |
 |---|---|---|
-| Observability | [File-log](policies/file-log.md) | Write one JSON line per request — status, timing, bytes, and named header/query captures — to a file, stdout, or stderr |
+| Observability | [File-log](file-log.md) | Write one JSON line per request — status, timing, bytes, and named header/query captures — to a file, stdout, or stderr |
 
 ## Load balancer features
 
@@ -52,8 +52,8 @@ These are configured inside a `load-balance` block on a connector, not in `path-
 
 | Category | Feature | What it does |
 |---|---|---|
-| Resilience | [Health checking](policies/health-checking.md) | Active (synthetic HTTP probes) and passive (circuit breaking) backend failure detection — use one or both |
-| Resilience | [Circuit breaker](policies/circuit-breaker.md) | Full reference for passive health checking — trips a backend when its error rate exceeds a threshold, recovers automatically |
+| Resilience | [Health checking](health-checking.md) | Active (synthetic HTTP probes) and passive (circuit breaking) backend failure detection — use one or both |
+| Resilience | [Circuit breaker](circuit-breaker.md) | Full reference for passive health checking — trips a backend when its error rate exceeds a threshold, recovers automatically |
 
 ## Where policies attach
 
@@ -199,11 +199,11 @@ For the `request-filters` phase, the full sequence for one incoming request is:
    filter runs at all.
 2. **Protocol enforcement** — the matched route's `allowed-protocols` is checked. A mismatch
    returns `426`/`400`, still before any filter runs.
-   **CORS preflight** — on a route with [`cors`](policies/cors.md), a browser's preflight request is answered here, before any filter, because it carries no credentials. It is not forwarded.
+   **CORS preflight** — on a route with [`cors`](cors.md), a browser's preflight request is answered here, before any filter, because it carries no credentials. It is not forwarded.
 3. **Service-level `request-filters`**, in the order they're written.
 4. **Route-level `request-filters`** (for the matched route only), in the order they're
    written — only reached if every service-level filter passed.
-5. **Response cache lookup** (the matched route's [`cache-response`](policies/cache-response.md), if it has one) — only reached if every filter above passed. A hit is answered here and the backend is not contacted; a miss continues to the backend.
+5. **Response cache lookup** (the matched route's [`cache-response`](cache-response.md), if it has one) — only reached if every filter above passed. A hit is answered here and the backend is not contacted; a miss continues to the backend.
 
 **This is a first-reject-wins chain.** The moment one filter rejects the request (or errors),
 every filter after it — in that phase, at that scope — is skipped entirely. It doesn't matter
@@ -217,12 +217,12 @@ on the service and on a specific route, the service-level instance evaluates fir
 
 For `request-filters`, from first to last:
 
-1. [`correlation-id`](policies/correlation-id.md), so that every later rejection is logged with the ID.
-2. Cheap checks that need only the request: [`ip-restriction`](policies/ip-restriction.md), and a [`rate-limit`](policies/rate-limiting.md) keyed by source IP, URI or header.
-3. [`token-auth`](policies/token-auth.md), which sets the caller's identity.
-4. Policies that need the identity or should not run for an unauthenticated caller: a `rate-limit` keyed by client or claim, and [`request-size-limit`](policies/request-size-limit.md).
+1. [`correlation-id`](correlation-id.md), so that every later rejection is logged with the ID.
+2. Cheap checks that need only the request: [`ip-restriction`](ip-restriction.md), and a [`rate-limit`](rate-limiting.md) keyed by source IP, URI or header.
+3. [`token-auth`](token-auth.md), which sets the caller's identity.
+4. Policies that need the identity or should not run for an unauthenticated caller: a `rate-limit` keyed by client or claim, and [`request-size-limit`](request-size-limit.md).
 
-[`request-termination`](policies/request-termination.md) and [`redirect`](policies/redirect.md) go wherever their purpose says: first for something that applies to everyone, after `token-auth` for something only known callers should see. Some positions are not yours to choose because Flow fixes them: a [cache](policies/cache-response.md) hit is only ever served after all of the above have passed, and the [response size limit](policies/response-size-limit.md) is checked before the other response modifiers.
+[`request-termination`](request-termination.md) and [`redirect`](redirect.md) go wherever their purpose says: first for something that applies to everyone, after `token-auth` for something only known callers should see. Some positions are not yours to choose because Flow fixes them: a [cache](cache-response.md) hit is only ever served after all of the above have passed, and the [response size limit](response-size-limit.md) is checked before the other response modifiers.
 
 ### Order checks when the configuration loads
 
@@ -232,22 +232,22 @@ Flow checks each route's request-filter order (the service's filters, then the r
 
 | Problem | Why |
 |---|---|
-| A [`rate-limit`](policies/rate-limiting.md) keyed by `client-id`, a JWT claim, or a `composite` that includes `client-id`, with no [`token-auth`](policies/token-auth.md) before it | Only `token-auth` sets the caller's identity, so the limit would never see one. |
-| A [`cache-response`](policies/cache-response.md) with `identity-from` of `client-id`, `tenant-id` or a claim, on a route with no `token-auth` | The cache would never find an identity and so would never engage. |
+| A [`rate-limit`](rate-limiting.md) keyed by `client-id`, a JWT claim, or a `composite` that includes `client-id`, with no [`token-auth`](token-auth.md) before it | Only `token-auth` sets the caller's identity, so the limit would never see one. |
+| A [`cache-response`](cache-response.md) with `identity-from` of `client-id`, `tenant-id` or a claim, on a route with no `token-auth` | The cache would never find an identity and so would never engage. |
 | `token-auth` written after the policy that reads the identity | The identity is not set yet when that policy runs. |
 
 **Allowed, with a warning** (a log line at startup; the configuration still loads):
 
 | Order | Why it is probably a mistake |
 |---|---|
-| [`request-size-limit`](policies/request-size-limit.md) before `token-auth` | A caller who is not authenticated can learn the limit from a `413`. |
-| [`ip-restriction`](policies/ip-restriction.md), or a `rate-limit` keyed by source IP, URI or header, after `token-auth` | Tokens are verified for callers that this cheaper check would have rejected. |
-| [`correlation-id`](policies/correlation-id.md) that is not the first filter | Requests rejected by the filters before it are logged without a correlation ID. |
-| Any filter (or the route's [cache](policies/cache-response.md)) written after a [`redirect`](policies/redirect.md), or after a [`request-termination`](policies/request-termination.md) without a `trigger` | The earlier filter answers every request, so the later ones never run. The warning names them. |
-| A [`header-transform`](policies/header-transform.md), [`timing-header`](policies/timing-header.md) or [`uri-transform`](policies/uri-transform.md) filter in `upstream-request`/`upstream-response` on a route where `redirect` or an un-triggered `request-termination` answers every request in `request-filters` | The backend is never contacted, so neither phase ever runs. |
-| [`correlation-id`](policies/correlation-id.md) `echo-downstream=true` written before that same kind of answer-every-request filter | The ID is still generated and set, but the response is sent before the echo would be added, so the echo never reaches the client. |
+| [`request-size-limit`](request-size-limit.md) before `token-auth` | A caller who is not authenticated can learn the limit from a `413`. |
+| [`ip-restriction`](ip-restriction.md), or a `rate-limit` keyed by source IP, URI or header, after `token-auth` | Tokens are verified for callers that this cheaper check would have rejected. |
+| [`correlation-id`](correlation-id.md) that is not the first filter | Requests rejected by the filters before it are logged without a correlation ID. |
+| Any filter (or the route's [cache](cache-response.md)) written after a [`redirect`](redirect.md), or after a [`request-termination`](request-termination.md) without a `trigger` | The earlier filter answers every request, so the later ones never run. The warning names them. |
+| A [`header-transform`](header-transform.md), [`timing-header`](timing-header.md) or [`uri-transform`](uri-transform.md) filter in `upstream-request`/`upstream-response` on a route where `redirect` or an un-triggered `request-termination` answers every request in `request-filters` | The backend is never contacted, so neither phase ever runs. |
+| [`correlation-id`](correlation-id.md) `echo-downstream=true` written before that same kind of answer-every-request filter | The ID is still generated and set, but the response is sent before the echo would be added, so the echo never reaches the client. |
 
-Any other order is yours to choose. For example, [`request-termination`](policies/request-termination.md) can go before `token-auth` (a maintenance switch that answers everyone the same, though the filters after it then never run, which the warning above reports) or after it (so that only authenticated callers see it).
+Any other order is yours to choose. For example, [`request-termination`](request-termination.md) can go before `token-auth` (a maintenance switch that answers everyone the same, though the filters after it then never run, which the warning above reports) or after it (so that only authenticated callers see it).
 
 ### Worked example
 

@@ -115,10 +115,10 @@ system {
 ```
 
 `real-ip-source` requires `trusted-proxies` — Flow refuses to start without it. See
-[Configuration](../configuration.md#real-client-ip) for the full CDN header reference and
+[Configuration](../configuration/README.md#real-client-ip) for the full CDN header reference and
 security notes.
 
 ## Related
 
 - [Rate limiting](rate-limiting.md) — to throttle rather than block outright
-- [Policies index](../policies.md)
+- [Policies index](README.md)

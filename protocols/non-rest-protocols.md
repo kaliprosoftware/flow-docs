@@ -1,8 +1,8 @@
 # Non-REST Protocols
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Protocols](protocols.md) for HTTP/1.1, HTTP/2, and h2c.
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Protocols](README.md) for HTTP/1.1, HTTP/2, and h2c.
 
-This page covers Flow's support for protocols and traffic patterns beyond plain REST: WebSocket, gRPC, Server-Sent Events (SSE), GraphQL, JSON-RPC, and similar. For complete, runnable gRPC configs, see [`examples/grpc-gateway.kdl`](examples/grpc-gateway.kdl) (cleartext) and [`examples/grpcs-gateway.kdl`](examples/grpcs-gateway.kdl) (TLS) in [Examples](examples.md).
+This page covers Flow's support for protocols and traffic patterns beyond plain REST: WebSocket, gRPC, Server-Sent Events (SSE), GraphQL, JSON-RPC, and similar. For complete, runnable gRPC configs, see [`examples/grpc-gateway.kdl`](../examples/grpc-gateway.kdl) (cleartext) and [`examples/grpcs-gateway.kdl`](../examples/grpcs-gateway.kdl) (TLS) in [Examples](../getting-started/examples.md).
 
 ---
 
@@ -16,7 +16,7 @@ This page covers Flow's support for protocols and traffic patterns beyond plain 
 | gRPC (cleartext h2c) | ✅ Works | Plaintext listener with `offer-h2=true`; route `allowed-protocols "grpc"`; connector `proto="grpc"` |
 | gRPCS (TLS from clients) | ✅ Works | TLS listener with `offer-h2=true`; route `allowed-protocols "grpcs"` |
 | gRPCS (TLS to the backend) | ✅ Works | Connector `proto="grpcs"` with `tls-sni` |
-| WebSocket | ⚠️ Passes through | Transparent; see below and the [Roadmap](roadmap.md#protocols) |
+| WebSocket | ⚠️ Passes through | Transparent; see below and the [Roadmap](../roadmap.md#protocols) |
 
 ---
 
@@ -103,7 +103,7 @@ route {
 }
 ```
 
-For every timeout by traffic type, with complete examples, see [Choosing timeouts by traffic type](configuration.md#choosing-timeouts-by-traffic-type).
+For every timeout by traffic type, with complete examples, see [Choosing timeouts by traffic type](../configuration/README.md#choosing-timeouts-by-traffic-type).
 
 ### Upstream timeout (applies to both H1 and H2)
 
@@ -248,7 +248,7 @@ services {
 
 gRPC uses `POST` with `content-type: application/grpc`. Route by path prefix (the gRPC service name is part of the path) or by the content-type header:
 
-The regex matches `application/grpc` and variants such as `application/grpc+proto`. Several matchers in one `match` block must all match (see [Routing](routing.md#implicit-and--multiple-matchers-in-one-match-block)).
+The regex matches `application/grpc` and variants such as `application/grpc+proto`. Several matchers in one `match` block must all match (see [Routing](../configuration/routing.md#implicit-and--multiple-matchers-in-one-match-block)).
 
 ```kdl
 // Route by service path
@@ -307,7 +307,7 @@ Tested end to end with a Rust gRPC client and server (the RouteGuide example, wh
 - A separate route and timeouts for each call type, with several routes sharing one backend connection.
 - Flow's own errors reaching a gRPC client as gRPC statuses: no route, backend unreachable, rate limit, IP restriction, request termination, and a client on the wrong transport (see [Errors Flow produces on a gRPC route](#errors-flow-produces-on-a-grpc-route)).
 
-Not yet validated: gRPC clients and servers written with other libraries (Go, Java), very large messages, client deadlines (`grpc-timeout`) and cancellation, and a write timeout on a server-streaming route under a slow client. Test these in your environment before relying on them. See [Roadmap](roadmap.md#protocols) for status.
+Not yet validated: gRPC clients and servers written with other libraries (Go, Java), very large messages, client deadlines (`grpc-timeout`) and cancellation, and a write timeout on a server-streaming route under a slow client. Test these in your environment before relying on them. See [Roadmap](../roadmap.md#protocols) for status.
 
 ### Errors Flow produces on a gRPC route
 
@@ -338,11 +338,11 @@ Flow's policies (auth, rate limiting, header manipulation) apply to gRPC request
 
 | Policy | Why it is refused on a gRPC route |
 |---|---|
-| [Request size limit](policies/request-size-limit.md), [Response size limit](policies/response-size-limit.md) | A cap on total bytes would cut long streaming calls. |
-| [Cache response](policies/cache-response.md) | Its key ignores the request message (every caller of a method would get the first response) and it does not store the `grpc-status` trailers. |
-| [Redirect](policies/redirect.md) | gRPC clients do not follow HTTP redirects; a redirect has no meaning there. |
-| [CORS](policies/cors.md) | CORS is a browser mechanism; native gRPC has no browser preflight to answer. |
-| [URI transform](policies/uri-transform.md) | A gRPC call's path *is* its procedure name — rewriting it dispatches a different method, almost certainly with an incompatible request/response schema, not just a different URL. |
+| [Request size limit](../policies/request-size-limit.md), [Response size limit](../policies/response-size-limit.md) | A cap on total bytes would cut long streaming calls. |
+| [Cache response](../policies/cache-response.md) | Its key ignores the request message (every caller of a method would get the first response) and it does not store the `grpc-status` trailers. |
+| [Redirect](../policies/redirect.md) | gRPC clients do not follow HTTP redirects; a redirect has no meaning there. |
+| [CORS](../policies/cors.md) | CORS is a browser mechanism; native gRPC has no browser preflight to answer. |
+| [URI transform](../policies/uri-transform.md) | A gRPC call's path *is* its procedure name — rewriting it dispatches a different method, almost certainly with an incompatible request/response schema, not just a different URL. |
 
 One note: gRPC metadata (key/value pairs analogous to HTTP headers) arrives as HTTP/2 headers — the `header-transform` policy works on them directly. gRPC trailers (trailing metadata sent after the response body) are passed through unmodified; policies do not run on trailers.
 
@@ -354,13 +354,13 @@ WebSocket is a full-duplex protocol established by upgrading an HTTP/1.1 connect
 
 Flow passes WebSocket upgrade requests through transparently. The proxy's upgrade handling performs the protocol switch.
 
-> **Preview:** WebSocket passthrough. See [Roadmap](roadmap.md#protocols).
+> **Preview:** WebSocket passthrough. See [Roadmap](../roadmap.md#protocols).
 
 What this means in practice:
 
 - The HTTP/1.1 upgrade handshake (`GET` + `Connection: Upgrade` + `Upgrade: websocket`) passes through.
 - After the 101 response, the connection operates as a raw bidirectional byte stream.
-- Flow's request/response policies (`header-transform`, `rate-limit`, etc.) run on the initial HTTP handshake, not on individual WebSocket frames. For the same reason, [Request size limit](policies/request-size-limit.md) applies to the upgrade request only and [Response size limit](policies/response-size-limit.md) does not apply to the upgrade response, and neither counts what is sent after the `101`.
+- Flow's request/response policies (`header-transform`, `rate-limit`, etc.) run on the initial HTTP handshake, not on individual WebSocket frames. For the same reason, [Request size limit](../policies/request-size-limit.md) applies to the upgrade request only and [Response size limit](../policies/response-size-limit.md) does not apply to the upgrade response, and neither counts what is sent after the `101`.
 - No subprotocol negotiation, ping/pong injection, or frame-level inspection.
 
 ### Required timeout configuration
@@ -412,20 +412,20 @@ match {
 
 | Use case | Recommended protocol |
 |---|---|
-| REST APIs, web backends | HTTP/1.1 or HTTP/2 (see [Protocols](protocols.md)) |
+| REST APIs, web backends | HTTP/1.1 or HTTP/2 (see [Protocols](README.md)) |
 | GraphQL queries and mutations | HTTP/1.1 or HTTP/2 — transparent |
 | GraphQL subscriptions | SSE (preferred) or WebSocket |
 | JSON-RPC (single or batch) | HTTP/1.1 or HTTP/2 — transparent |
 | Push notifications, live feeds | SSE |
 | Microservice RPC (internal) | gRPC (cleartext h2c) |
 | Microservice RPC (external or cross-region) | gRPCS (TLS) |
-| Bidirectional real-time (games, chat) | WebSocket — passes through (see [Roadmap](roadmap.md#protocols)) |
+| Bidirectional real-time (games, chat) | WebSocket — passes through (see [Roadmap](../roadmap.md#protocols)) |
 | AI model streaming responses | SSE (most providers) — see timeout note above |
 
 ---
 
 ## See also
 
-- [Protocols](protocols.md) — HTTP/1.1, HTTP/2, h2c details and benchmarks
-- [Configuration Reference](configuration.md) — full KDL syntax for connectors and listeners
-- [How Flow Behaves](behavior.md) — failures, streaming, and WebSocket behavior
+- [Protocols](README.md) — HTTP/1.1, HTTP/2, h2c details and benchmarks
+- [Configuration Reference](../configuration/README.md) — full KDL syntax for connectors and listeners
+- [How Flow Behaves](../operations/behavior.md) — failures, streaming, and WebSocket behavior

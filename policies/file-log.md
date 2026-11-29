@@ -5,7 +5,7 @@
 Writes one JSON line per request to a file, stdout, or stderr — status, timing, bytes
 transferred, and (optionally) specific request headers or query parameters you name. This is
 Flow's per-request access log, separate from the application log (Flow's own startup, warning
-and error messages). [Logging](../logging.md) explains how the two differ and which carries
+and error messages). [Logging](../operations/logging.md) explains how the two differ and which carries
 what; this page is the reference for this policy.
 
 ## Quick start
@@ -57,7 +57,7 @@ possibly to different destinations) — attaching it twice is not an error, and 
 deduplicates between them.
 
 `destination` names a block declared under `system.logging.file-log-destination` (see
-[Configuration](../configuration.md#loggingfile-log-destination) for its settings). Omit it to
+[Configuration](../configuration/README.md#loggingfile-log-destination) for its settings). Omit it to
 use the built-in default, a file at `flow-access.log` in the working directory.
 
 ### At the service level
@@ -217,7 +217,7 @@ services {
 
 `sampling` always lives on the `filter kind="file-log"` line, never on `file-log-destination`
 itself — a destination block only takes `name`/`output`/`path` and the
-reliability/queue/overflow attributes in [Configuration](../configuration.md#loggingfile-log-destination).
+reliability/queue/overflow attributes in [Configuration](../configuration/README.md#loggingfile-log-destination).
 
 Every request on this route now writes **two** records: the service-level `access` filter's
 catch-all copy (every request, since it has no `sampling` of its own — defaults to `"all"`),
@@ -235,7 +235,7 @@ Every record carries these fields, always:
 
 | Field | Meaning |
 |---|---|
-| `timestamp` | When the record was produced (after the response completed), as an RFC 3339 / ISO 8601 string in **UTC** with millisecond precision and a `Z` suffix — for example `2026-11-24T11:03:54.222Z`. Same format as the [application log](../logging.md), so timestamps across both line up. |
+| `timestamp` | When the record was produced (after the response completed), as an RFC 3339 / ISO 8601 string in **UTC** with millisecond precision and a `Z` suffix — for example `2026-11-24T11:03:54.222Z`. Same format as the [application log](../operations/logging.md), so timestamps across both line up. |
 | `hostname`, `version` | The host and the running Flow build. `hostname` is currently always `"unknown"` — resolving the real host name is unimplemented. |
 | `service`, `route_matched` | The matched service and route name; `route_matched` is `null` for a request that matched no route. |
 | `request_id` | The [correlation ID](correlation-id.md) for this request, or `null` if none is attached. |
@@ -345,7 +345,7 @@ when occupancy crosses it and an `INFO` once when it drops back below — never 
 per crossing, and never a drop itself. Unlike `high-watermark` (see
 [Adaptive sampling](#adaptive-sampling)), crossing this never changes what gets logged; it's a
 heads-up, not a policy change. `flow_file_log_capacity_warning_active{destination}` (0/1) tracks
-the same crossing on the [Prometheus metrics endpoint](../metrics.md).
+the same crossing on the [Prometheus metrics endpoint](../operations/metrics.md).
 
 ### Write failures: retry and circuit breaker
 
@@ -377,7 +377,7 @@ actually stall at all.
 
 `flow_file_log_io_pool_active{destination}` (a gauge, 0 to `io-pool-size`) tracks how many
 attempts are currently in flight for a destination on the
-[Prometheus metrics endpoint](../metrics.md) — reaching `io-pool-size` means at least one
+[Prometheus metrics endpoint](../operations/metrics.md) — reaching `io-pool-size` means at least one
 attempt is permanently stuck.
 
 ### Shutdown
@@ -439,7 +439,7 @@ cooldown window.
 `flow_file_log_adaptive_sampling_active{destination}` (0/1) tracks the combined state;
 `flow_file_log_queue_pressure_active{destination}` (0/1) tracks the queue-occupancy condition
 on its own, so an operator can tell traffic-volume pressure apart from a destination-specific
-failure. Both are on the [Prometheus metrics endpoint](../metrics.md).
+failure. Both are on the [Prometheus metrics endpoint](../operations/metrics.md).
 
 ## Refused when the configuration loads
 
@@ -482,5 +482,5 @@ Flow starts with a warning when:
 `flow_file_log_queue_pressure_active{destination}` (0/1),
 `flow_file_log_capacity_warning_active{destination}` (0/1), and
 `flow_file_log_io_pool_active{destination}` (a gauge, 0 to `io-pool-size`) are available on the
-[Prometheus metrics endpoint](../metrics.md) when it's configured, labeled by destination
+[Prometheus metrics endpoint](../operations/metrics.md) when it's configured, labeled by destination
 (the output stream name, or the file path).

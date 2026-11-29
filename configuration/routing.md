@@ -1,13 +1,13 @@
 # Routing
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](protocols.md) • [Configuration Reference](configuration.md) • [Policies](policies.md) • [Performance](performance.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
+> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](README.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
 
 Flow picks exactly one route per request. This page covers the matchers you can write and
 how Flow decides which route wins when several match. For a complete, runnable config, see
-[`examples/rest-api-gateway.kdl`](examples/rest-api-gateway.kdl) in [Examples](examples.md).
+[`examples/rest-api-gateway.kdl`](../examples/rest-api-gateway.kdl) in [Examples](../getting-started/examples.md).
 
 ## The `match` block
 
@@ -308,7 +308,7 @@ That second command **fails to match**: curl sends SNI `localhost` (from the URL
 `Host` header claims `onevariable.com`. On TLS, Flow matches the SNI, not the header.
 
 This match — and backend selection right after it — happens before any `upstream-request`
-filter runs. If you rewrite `Host` with [`header-transform`](policies/header-transform.md#rewriting-host-does-not-change-which-backend-was-picked),
+filter runs. If you rewrite `Host` with [`header-transform`](../policies/header-transform.md#rewriting-host-does-not-change-which-backend-was-picked),
 that happens later and changes only what the backend receives, never which backend was
 already picked.
 

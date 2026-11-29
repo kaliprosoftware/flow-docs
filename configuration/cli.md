@@ -1,9 +1,9 @@
 # Command-Line Reference
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Configuration Reference](configuration.md) • [Operations](operations.md) • [Performance](performance.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
+> **Looking for something specific?** [Configuration Reference](README.md) • [Operations](../operations/README.md) • [Performance](../performance/README.md)
 
 Flow is started from the command line and configured from a KDL file. The command line
 handles *how this process runs*; the config file describes *what the gateway does*.
@@ -145,7 +145,7 @@ If you see `No incoming socket transfer` repeating, followed by
 This flag is deliberately **not** settable in the config file: it describes what *this
 invocation* should do, not what the service is.
 
-See [Operations](operations.md) for the full procedure.
+See [Operations](../operations/README.md) for the full procedure.
 
 ## `--upgrade-socket <PATH>`
 
@@ -169,7 +169,7 @@ flow --config-kdl config.kdl --license-file /etc/flow/license.json
 ```
 
 If omitted, Flow falls back to the `FLOW_LICENSE_FILE` environment variable, and if that's
-also unset, to `./license.json` in the current directory. See [Licensing](license.md) for the
+also unset, to `./license.json` in the current directory. See [Licensing](../operations/license.md) for the
 full precedence order, exactly what gets checked, and what the failure messages mean.
 
 ## `--log-level <LEVEL>`
@@ -198,7 +198,7 @@ flow --version
 # flow 0.2.0
 ```
 
-The same version string every logged [file-log](policies/file-log.md) record carries in its
+The same version string every logged [file-log](../policies/file-log.md) record carries in its
 `version` field, so a running process's logs and `flow --version` on that same binary can never
 disagree.
 
@@ -314,7 +314,7 @@ ERROR transfer_fd: Giving up reading socket from: /tmp/flow-upgrade.sock, error:
 ```
 
 That is not a broken socket — **it means nobody sent the signal.** See
-[Operations](operations.md).
+[Operations](../operations/README.md).
 
 ### 5. No license file is a hard failure, unlike no `--config-kdl`
 
@@ -329,7 +329,7 @@ flow --config-kdl config.kdl
 
 If you're following this guide for the first time and Flow exits immediately with a
 license-related error, that's expected — you need a license file in one of the three locations
-described in [Licensing](license.md), not a config problem to debug.
+described in [Licensing](../operations/license.md), not a config problem to debug.
 
 ---
 
@@ -363,8 +363,8 @@ flow --config-kdl config.kdl --log-level warn     # quiet
 
 To redirect logs to a file instead of stdout (useful once you background the process — stdout
 otherwise has nowhere useful to go), set `output "file"` and `log-dir` in
-`system.logging.app-log`. See [Configuration](configuration.md#system-block) for the full
-`logging` block reference, [Logging](logging.md) for what each level means, and [Operations](operations.md#running-in-the-background) for why
+`system.logging.app-log`. See [Configuration](README.md#system-block) for the full
+`logging` block reference, [Logging](../operations/logging.md) for what each level means, and [Operations](../operations/README.md#running-in-the-background) for why
 this matters with `--daemonize`.
 
 At startup Flow logs each service it configures and warns about risky settings — a connector

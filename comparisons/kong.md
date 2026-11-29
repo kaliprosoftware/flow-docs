@@ -91,7 +91,7 @@ requests (≥99.9%).
 | HTTP/2 (client) + HTTP/1.1 (backend), cleartext | **22,700** (sustained) | ~17,000 (provisional) | **~1.34×** |
 | **Best configuration of each** | **28,000** | **~18,000** | **~1.56×** |
 
-All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run sweep](../performance.md) for the underlying data. The TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) row is the one *confirmed* HTTP/2 comparison here that needs no capability caveat, since both products terminate HTTP/2 at the gateway and speak HTTP/1.1 to the backend. Flow's side is a 5-minute sustained figure; Kong's ~13,000 is still 60-second-burst only, so read the 1.31× ratio as provisional pending Kong's own sustained re-run. The two end-to-end HTTP/2 rows have no Kong number because Kong cannot speak HTTP/2 to a backend under any configuration — a hard capability gap, not a slower result.
+All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run sweep](../performance/README.md) for the underlying data. The TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) row is the one *confirmed* HTTP/2 comparison here that needs no capability caveat, since both products terminate HTTP/2 at the gateway and speak HTTP/1.1 to the backend. Flow's side is a 5-minute sustained figure; Kong's ~13,000 is still 60-second-burst only, so read the 1.31× ratio as provisional pending Kong's own sustained re-run. The two end-to-end HTTP/2 rows have no Kong number because Kong cannot speak HTTP/2 to a backend under any configuration — a hard capability gap, not a slower result.
 
 ```
 Sustained req/s — longer bar is better
@@ -386,6 +386,6 @@ Figures are specific to Kong Enterprise 3.15.0.2 (unlicensed) as of the test dat
 products change over time; re-run the commands above to check current behaviour.
 
 For Flow's own performance characteristics across configurations, independent of any
-comparison, see [Performance](../performance.md). See also the [glossary](glossary.md) and
+comparison, see [Performance](../performance/README.md). See also the [glossary](glossary.md) and
 [comparisons overview](README.md). For a comparison against a second gateway, see
 [Flow vs KrakenD CE](krakend.md).

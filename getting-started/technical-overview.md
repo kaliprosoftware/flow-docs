@@ -1,13 +1,13 @@
 # Technical Overview
 
-> **New here?** Start with [Getting Started](getting-started.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](protocols.md) • [Configuration Reference](configuration.md) • [Routing](routing.md) • [Performance](performance.md)
+> **New here?** Start with [Getting Started](README.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
+> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 
 ## What is Flow?
 
-Flow is a high-performance API and AI gateway written in Rust: an API gateway today, growing into a gateway for LLMs, MCP servers, and AI agents. Today, it terminates client connections, routes traffic based on HTTP paths, headers, or TLS SNI, proxies requests to upstream backends with HTTP/1.1 and HTTP/2 support (with optional TLS), and verifies [tokens](policies/token-auth.md) (JWT or opaque, via RFC 7662 introspection) before routing — all driven by a single KDL configuration file. Flow is growing into an LLM gateway with model management, an MCP gateway with an MCP server registry, an agent gateway with an agent registry, and a skills registry. See the [Roadmap](roadmap.md) for what is available and what is planned.
+Flow is a high-performance API and AI gateway written in Rust: an API gateway today, growing into a gateway for LLMs, MCP servers, and AI agents. Today, it terminates client connections, routes traffic based on HTTP paths, headers, or TLS SNI, proxies requests to upstream backends with HTTP/1.1 and HTTP/2 support (with optional TLS), and verifies [tokens](../policies/token-auth.md) (JWT or opaque, via RFC 7662 introspection) before routing — all driven by a single KDL configuration file. Flow is growing into an LLM gateway with model management, an MCP gateway with an MCP server registry, an agent gateway with an agent registry, and a skills registry. See the [Roadmap](../roadmap.md) for what is available and what is planned.
 
 ## How It Works
 
@@ -162,7 +162,7 @@ logging {
 ```
 
 `path-control` holds the three phases that can still affect the request or response; the separate `logging` block
-runs after the response is complete and only observes. [Policies](policies.md) covers all four attachment points
+runs after the response is complete and only observes. [Policies](../policies/README.md) covers all four attachment points
 and which policy belongs in each.
 
 ## Request Lifecycle
@@ -178,7 +178,7 @@ Every request follows the same path:
 7. **Forward request** — Send request to backend, receive response
 8. **Policy: Post-upstream** — Apply response-phase policies (header rewriting, timing)
 9. **Respond to client** — Send response back to client
-10. **Log** — Record the request now that the response is complete: metrics, and any [`logging` filters](policies.md) such as [`file-log`](policies/file-log.md)
+10. **Log** — Record the request now that the response is complete: metrics, and any [`logging` filters](../policies/README.md) such as [`file-log`](../policies/file-log.md)
 11. **Close or reuse** — Close connection or keep alive for next request
 
 All steps use the configuration from the matching route. If multiple steps require the same information (e.g., request headers), it's parsed once and reused.
@@ -215,12 +215,12 @@ HTTP/2 multiplexing (multiple streams per connection) is powerful but TLS handsh
 
 ## Next Steps
 
-- **Getting started?** See [Getting Started](getting-started.md) for your first Flow config
-- **Choosing architecture?** See [Design Decisions](design-decisions.md) for protocol/load-balancing/policy guidance
-- **Understanding protocols?** See [Protocols](protocols.md) for HTTP/1.1, HTTP/2, and h2c details
-- **Understanding routing?** See [Routing](routing.md) for matching rules and scoring
-- **Configuration syntax?** See [Configuration Reference](configuration.md) for complete KDL documentation
-- **Available policies?** See [Policies](policies.md) for all filter types
-- **Performance and tuning?** See [Performance](performance.md) for benchmarks and capacity planning
-- **Production deployment?** See [Operations](operations.md) for zero-downtime upgrades and sizing, and [Logging](logging.md) for what Flow writes
-- **Know what to expect?** See [How Flow Behaves](behavior.md) for failure responses and known behaviors, and the [Roadmap](roadmap.md) for what is planned
+- **Getting started?** See [Getting Started](README.md) for your first Flow config
+- **Choosing architecture?** See [Design Decisions](../evaluate/design-decisions.md) for protocol/load-balancing/policy guidance
+- **Understanding protocols?** See [Protocols](../protocols/README.md) for HTTP/1.1, HTTP/2, and h2c details
+- **Understanding routing?** See [Routing](../configuration/routing.md) for matching rules and scoring
+- **Configuration syntax?** See [Configuration Reference](../configuration/README.md) for complete KDL documentation
+- **Available policies?** See [Policies](../policies/README.md) for all filter types
+- **Performance and tuning?** See [Performance](../performance/README.md) for benchmarks and capacity planning
+- **Production deployment?** See [Operations](../operations/README.md) for zero-downtime upgrades and sizing, and [Logging](../operations/logging.md) for what Flow writes
+- **Know what to expect?** See [How Flow Behaves](../operations/behavior.md) for failure responses and known behaviors, and the [Roadmap](../roadmap.md) for what is planned

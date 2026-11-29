@@ -96,7 +96,7 @@ never contacts the backend.
 is written *after* `correlation-id` in `request-filters`, the response is sent before the echo
 would be added, so `echo-downstream` never reaches the client — the ID is still generated and
 available to logs, just not echoed. Flow warns about this at config load; see [Order checks when
-the configuration loads](../policies.md#order-checks-when-the-configuration-loads).
+the configuration loads](README.md#order-checks-when-the-configuration-loads).
 
 ## Generators
 
@@ -162,4 +162,4 @@ route {
 
 - [Cache response](cache-response.md) — a cache hit echoes this request's own ID, never one frozen in from the request that originally stored the entry
 - [Timing header](timing-header.md) — the same per-request-correctness-on-a-hit guarantee, for latency instead of identity
-- [Policies index](../policies.md)
+- [Policies index](README.md)

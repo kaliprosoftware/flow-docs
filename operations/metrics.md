@@ -1,8 +1,8 @@
 # Metrics
 
-> **New here?** Start with [Getting Started](getting-started.md). The full `system` reference is in the [Configuration Reference](configuration.md#system-block).
+> **New here?** Start with [Getting Started](../getting-started/README.md). The full `system` reference is in the [Configuration Reference](../configuration/README.md#system-block).
 
-Flow can expose Prometheus metrics on a separate endpoint: request counts, total and Flow-overhead latency, in-flight requests, long-lived streams (SSE and WebSocket), and optional families — the per-phase latency breakdown, per-hostname DNS, and per-route bandwidth. This page covers how to turn it on, what is exposed, and how to keep the number of series bounded. For a complete, runnable config, see [`examples/metrics-enabled.kdl`](examples/metrics-enabled.kdl) in [Examples](examples.md).
+Flow can expose Prometheus metrics on a separate endpoint: request counts, total and Flow-overhead latency, in-flight requests, long-lived streams (SSE and WebSocket), and optional families — the per-phase latency breakdown, per-hostname DNS, and per-route bandwidth. This page covers how to turn it on, what is exposed, and how to keep the number of series bounded. For a complete, runnable config, see [`examples/metrics-enabled.kdl`](../examples/metrics-enabled.kdl) in [Examples](../getting-started/examples.md).
 
 ---
 
@@ -40,7 +40,7 @@ system {
 - **The `metrics` block's own shape is file-only** — there is no command-line flag or environment variable for `listen`, `enabled`, `tls`, or which `groups` are on; the block lives under `system`, appears once, and each key inside it appears once. `auth`'s *credential value* is the one deliberate exception — see [Securing the endpoint](#securing-the-endpoint) for why.
 - **One endpoint for the whole process.** Metrics for every service and route are served from the one `listen` address and told apart by the `service` and `route` labels. When metrics are enabled, every route is recorded; there is no per-route or per-service switch.
 
-> **Planned:** metrics switches for individual policies. See [Roadmap](roadmap.md#observability).
+> **Planned:** metrics switches for individual policies. See [Roadmap](../roadmap.md#observability).
 - **`listen` must be an IP address and port,** IPv4 or IPv6 (`"127.0.0.1:9090"`, `"[::1]:9090"`, `"0.0.0.0:9090"`). Hostnames, Unix sockets and port `0` are rejected.
 - **`listen` must not clash with any service listener.** The same rule as for service listeners applies: two TCP addresses clash when they have the same port and the same IP, or when either one is a wildcard (`0.0.0.0` or `::`) on that port. So `127.0.0.1:9090` and `10.0.0.1:9090` can coexist, but `0.0.0.0:9090` clashes with a service listening on `127.0.0.1:9090`. The check also applies when `enabled` is `false`.
 - **`tls` needs both `cert-path` and `key-path`, or neither.** Same files a service listener's own TLS would use (PEM cert, PEM private key); an unreadable or unparsable file is a startup failure, not a silent fallback to plain HTTP.
@@ -248,20 +248,20 @@ Omit `token-file`/`password-file` from KDL entirely and set the matching environ
 
 The listener serves `GET /metrics` only. Any other path returns `404` and any other method on `/metrics` returns `405` with `Allow: GET`. Responses are gzip-compressed when the scraper sends `Accept-Encoding: gzip`, which Prometheus does by default. The endpoint runs on its own listener and thread, so scrapes never compete with proxy traffic for worker threads.
 
-> **Planned:** mTLS client-cert verification for this listener. See [Roadmap](roadmap.md#observability).
+> **Planned:** mTLS client-cert verification for this listener. See [Roadmap](../roadmap.md#observability).
 
 ---
 
 ## During a zero-downtime upgrade
 
-The metrics endpoint takes part in a [zero-downtime upgrade](operations.md#zero-downtime-upgrades) like any other listener; there is nothing to configure.
+The metrics endpoint takes part in a [zero-downtime upgrade](README.md#zero-downtime-upgrades) like any other listener; there is nothing to configure.
 
 - **Same address:** if the new configuration keeps the same `listen` address, the new process takes over the metrics socket together with the proxy listeners, so the port keeps answering and there is no gap in your scrapes. The new process's startup bind check is skipped for the same reason.
 - **Changed or removed:** if the new configuration changes `listen`, or removes the `metrics` block (or sets `enabled false`), the old socket is closed in the new process and the new address, if any, is bound normally.
 - **Counters restart from zero.** The new process starts with fresh metrics. Prometheus treats this as a counter reset, so `rate()` and `increase()` handle it, but raw counter values drop.
 - **Requests still draining in the old process are not scrapeable.** After the handover, scrapes reach the new process only, so requests that finish in the old process during its grace period are missing from the metrics. Gauges such as `flow_in_flight_requests` and `flow_active_streams` describe the new process only.
 
-Zero-downtime upgrades are Linux only; see [Operations](operations.md#zero-downtime-upgrades).
+Zero-downtime upgrades are Linux only; see [Operations](README.md#zero-downtime-upgrades).
 
 ---
 
@@ -322,9 +322,9 @@ All names start with `flow_`. Durations are in **seconds** (Flow measures in mic
 | `route` | The route's `name`, or `unmatched` for requests that matched no route (see below). |
 | `method` | `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS`, `CONNECT`, `TRACE`, or `other`. |
 | `status_class` | `1xx`, `2xx`, `3xx`, `4xx`, `5xx`, or `none` (no response was written, for example the client disconnected first). |
-| `source` | Who produced the response the client received. `upstream`: a backend answered (any status, including a backend 5xx). `flow`: Flow answered without an upstream response: a policy rejection (rate limit, authentication, IP restriction), `405`/`501`, no matching route, [request termination](policies/request-termination.md), a cache hit, a failed upstream connection, or a response refused by [Response size limit](policies/response-size-limit.md). |
+| `source` | Who produced the response the client received. `upstream`: a backend answered (any status, including a backend 5xx). `flow`: Flow answered without an upstream response: a policy rejection (rate limit, authentication, IP restriction), `405`/`501`, no matching route, [request termination](../policies/request-termination.md), a cache hit, a failed upstream connection, or a response refused by [Response size limit](../policies/response-size-limit.md). |
 
-Every route has a required, unique-per-service [`name`](configuration.md#name-required), which is what the `route` label carries. Requests that match no route (and `405`/`501` responses, which are decided before a route is chosen) are counted under `route="unmatched"` for their service. `unmatched` is a reserved name and cannot be used for a route.
+Every route has a required, unique-per-service [`name`](../configuration/README.md#name-required), which is what the `route` label carries. Requests that match no route (and `405`/`501` responses, which are decided before a route is chosen) are counted under `route="unmatched"` for their service. `unmatched` is a reserved name and cannot be used for a route.
 
 ### Requests and latency
 
@@ -348,7 +348,7 @@ overhead are always recorded.
 
 The other duration histograms (`flow_request_duration_seconds`, `flow_upstream_duration_seconds`, `flow_response_header_duration_seconds`, `flow_client_transfer_duration_seconds`, `flow_upstream_connect_duration_seconds`) share these upper bounds, in seconds: 0.00005, 0.0001, 0.00025, 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 (and `+Inf`).
 
-The overhead and connect numbers are derived from the same timestamps as the [`timing-header`](policies/timing-header.md) policy, so `X-Flow-Duration-Us` and these metrics are consistent.
+The overhead and connect numbers are derived from the same timestamps as the [`timing-header`](../policies/timing-header.md) policy, so `X-Flow-Duration-Us` and these metrics are consistent.
 
 ### Streams (SSE and WebSocket)
 
@@ -357,7 +357,7 @@ Long-lived responses would make the request-duration histogram meaningless (a st
 - `101 Switching Protocols` (`kind="websocket"`), or
 - `Content-Type: text/event-stream` (`kind="sse"`), over HTTP/1.1 or HTTP/2. MCP over SSE falls in here.
 
-Detection needs no configuration. gRPC is **not** treated as a stream, because most gRPC calls are short unary calls; gRPC traffic stays in the ordinary request metrics. An error that Flow itself sends to a gRPC call is also an HTTP 200, so it counts as `status_class="2xx"` with `source="flow"`; see [Non-REST Protocols](non-rest-protocols.md#errors-flow-produces-on-a-grpc-route).
+Detection needs no configuration. gRPC is **not** treated as a stream, because most gRPC calls are short unary calls; gRPC traffic stays in the ordinary request metrics. An error that Flow itself sends to a gRPC call is also an HTTP 200, so it counts as `status_class="2xx"` with `source="flow"`; see [Non-REST Protocols](../protocols/non-rest-protocols.md#errors-flow-produces-on-a-grpc-route).
 
 A stream still counts in `flow_requests_total` and the overhead histogram (and, with `groups { latency-breakdown }`, the response-header, upstream and connect histograms); it is excluded only from `flow_request_duration_seconds`.
 
@@ -376,7 +376,7 @@ Stream series for a route appear when its first stream of that kind starts; rout
 
 | Metric | Type | Labels | What it measures |
 |---|---|---|---|
-| `flow_size_limit_blocked_total` | counter | `service`, `route`, `direction`, `action` | Requests and responses blocked by a size limit. `direction` is `request` ([Request size limit](policies/request-size-limit.md)) or `response` ([Response size limit](policies/response-size-limit.md)). `action` is `refused` (stopped before any body was passed on: a declared `Content-Length` over the limit, answered `413` for a request or `502` for a response) or `truncated` (the body crossed the limit while it was moving and was cut off). |
+| `flow_size_limit_blocked_total` | counter | `service`, `route`, `direction`, `action` | Requests and responses blocked by a size limit. `direction` is `request` ([Request size limit](../policies/request-size-limit.md)) or `response` ([Response size limit](../policies/response-size-limit.md)). `action` is `refused` (stopped before any body was passed on: a declared `Content-Length` over the limit, answered `413` for a request or `502` for a response) or `truncated` (the body crossed the limit while it was moving and was cut off). |
 
 A refusal also counts in `flow_requests_total` with `source="flow"`: `5xx` for a response, `4xx` for a request. A cut response keeps the status the client received (usually `2xx`), which is why this metric exists: alert on a rise to catch a client pulling more data than normal. The client's address and identity are in the error log line for each block, not in the labels. A series appears the first time that combination occurs.
 
@@ -384,11 +384,11 @@ A refusal also counts in `flow_requests_total` with `source="flow"`: `5xx` for a
 
 Turn each on under `metrics { groups { … } }`. All are off by default and register nothing when off.
 
-**`dns`**: per-hostname series for connectors that use [DNS discovery](dns.md). A connector with `discovery "Static"`, or one that is an IP literal, never refreshes and exports nothing.
+**`dns`**: per-hostname series for connectors that use [DNS discovery](../configuration/dns.md). A connector with `discovery "Static"`, or one that is an IP literal, never refreshes and exports nothing.
 
 | Metric | Type | Labels | What it measures |
 |---|---|---|---|
-| `flow_dns_resolved_addresses` | gauge | `hostname` | Addresses currently resolved for the name. `0` after the backend set was cleared (see [`empty-answer-threshold`](dns.md)). |
+| `flow_dns_resolved_addresses` | gauge | `hostname` | Addresses currently resolved for the name. `0` after the backend set was cleared (see [`empty-answer-threshold`](../configuration/dns.md)). |
 | `flow_dns_refresh_failures_total` | counter | `hostname`, `kind` | Refreshes that did not produce a fresh address set. `kind` is `empty_answer` (the answer held no addresses), `nxdomain` (NXDOMAIN or no records), or `transient` (timeout, SERVFAIL or I/O error; the last-known-good set is always kept). |
 | `flow_dns_last_success_timestamp_seconds` | gauge | `hostname` | Unix time of the last successful refresh; `0` until the first success. `time() - flow_dns_last_success_timestamp_seconds` is how old the served address set is. |
 
@@ -526,11 +526,11 @@ sum by (route) (rate(flow_upstream_connect_duration_seconds_sum[5m])) / sum by (
 histogram_quantile(0.99, sum by (le, route) (rate(flow_request_duration_seconds_bucket[5m])))
 ```
 
-For one request instead of an average, add the [timing header](policies/timing-header.md): `X-Flow-Duration-Us` is Flow's time and `X-Upstream-Duration-Us` the backend's, both in microseconds. Streams are not in `flow_request_duration_seconds`; see [Streams](#streams-sse-and-websocket).
+For one request instead of an average, add the [timing header](../policies/timing-header.md): `X-Flow-Duration-Us` is Flow's time and `X-Upstream-Duration-Us` the backend's, both in microseconds. Streams are not in `flow_request_duration_seconds`; see [Streams](#streams-sse-and-websocket).
 
 **How many requests were served from the cache, and how many were not?**
 
-There is no hit or miss counter. The closest signal uses who produced the response: a cache hit is answered by Flow (`source="flow"`), a miss or an uncacheable response comes from the backend (`source="upstream"`). On a route that has `cache-response` and no other policy that answers `2xx` itself (such as [request termination](policies/request-termination.md)), this gives an estimate:
+There is no hit or miss counter. The closest signal uses who produced the response: a cache hit is answered by Flow (`source="flow"`), a miss or an uncacheable response comes from the backend (`source="upstream"`). On a route that has `cache-response` and no other policy that answers `2xx` itself (such as [request termination](../policies/request-termination.md)), this gives an estimate:
 
 ```promql
 # Estimated hits and backend requests per second on one cached route
@@ -542,9 +542,9 @@ sum(rate(flow_requests_total{route="catalog", source="flow", status_class="2xx"}
   / sum(rate(flow_requests_total{route="catalog", status_class="2xx"}[5m]))
 ```
 
-It counts every uncacheable response (for example a `POST`) as a non-hit, so read it as a lower bound on the hit ratio. For the exact outcome of a single request, read the `X-Cache-Status` response header (`HIT`, `MISS` or `BYPASS`); see [Cache response](policies/cache-response.md).
+It counts every uncacheable response (for example a `POST`) as a non-hit, so read it as a lower bound on the hit ratio. For the exact outcome of a single request, read the `X-Cache-Status` response header (`HIT`, `MISS` or `BYPASS`); see [Cache response](../policies/cache-response.md).
 
-> **Planned:** cache hit and miss counters. See [Roadmap](roadmap.md#observability).
+> **Planned:** cache hit and miss counters. See [Roadmap](../roadmap.md#observability).
 
 **How much traffic does each route get, and is it failing?**
 
@@ -613,7 +613,7 @@ sum by (route, end) (rate(flow_streams_total[5m]))
 histogram_quantile(0.5, sum by (le, route, kind) (rate(flow_stream_duration_seconds_bucket[1h])))
 ```
 
-`end="client"` is the client closing or failing, `end="upstream"` is the backend closing or failing, `end="timeout"` is a read or write timeout firing. A rise in `upstream` points at the backend; a rise in `timeout` at a timeout setting that is too short for the stream; see [Timeouts](configuration.md#timeouts-at-a-glance).
+`end="client"` is the client closing or failing, `end="upstream"` is the backend closing or failing, `end="timeout"` is a read or write timeout firing. A rise in `upstream` points at the backend; a rise in `timeout` at a timeout setting that is too short for the stream; see [Timeouts](../configuration/README.md#timeouts-at-a-glance).
 
 **Are backend names resolving?** (needs the `dns` group)
 
@@ -644,7 +644,7 @@ increase(flow_metrics_errors_total[1h])
 
 **How many responses were too big and cut off?**
 
-Every block by [Response size limit](policies/response-size-limit.md) is counted, and the two outcomes are separate:
+Every block by [Response size limit](../policies/response-size-limit.md) is counted, and the two outcomes are separate:
 
 ```promql
 # Blocked responses per second, by route and outcome
@@ -658,7 +658,7 @@ sum by (route) (increase(flow_size_limit_blocked_total[1h])) > 0
 
 **How many requests were too big?**
 
-Requests refused by [Request size limit](policies/request-size-limit.md) are counted, and the two outcomes are separate:
+Requests refused by [Request size limit](../policies/request-size-limit.md) are counted, and the two outcomes are separate:
 
 ```promql
 # Blocked requests per second, by route and outcome
@@ -672,7 +672,7 @@ sum by (route, direction) (increase(flow_size_limit_blocked_total[1h])) > 0
 
 **How many requests failed authentication?**
 
-A rejection by [Token authentication](policies/token-auth.md) is a Flow-produced `401` or `403`. Metrics carry the status class, not the code, so the closest signal is again Flow-produced `4xx`:
+A rejection by [Token authentication](../policies/token-auth.md) is a Flow-produced `401` or `403`. Metrics carry the status class, not the code, so the closest signal is again Flow-produced `4xx`:
 
 ```promql
 sum by (route) (rate(flow_requests_total{status_class="4xx", source="flow"}[5m]))
@@ -680,7 +680,7 @@ sum by (route) (rate(flow_requests_total{status_class="4xx", source="flow"}[5m])
 
 This also counts every other rejection Flow makes (rate limit `429`, IP restriction, request size, no matching route), so it is exact only on a route whose sole rejecting policy is token authentication. A `401` from your own backend is `source="upstream"` and is not in it. Some rejection reasons (a malformed token, an unrecognized issuer) are written to the application log at `debug` level.
 
-> **Planned:** per-policy counters for rejections, including authentication failures. See [Roadmap](roadmap.md#observability).
+> **Planned:** per-policy counters for rejections, including authentication failures. See [Roadmap](../roadmap.md#observability).
 
 **Are clients sending bad requests?**
 
@@ -696,9 +696,9 @@ sum by (route) (rate(flow_requests_total{status_class="4xx"}[5m]))
 ```
 
 - `source="upstream"`: your backend judged the request bad (validation, not found, its own authentication). Look at the backend's logs.
-- `source="flow"`: a Flow policy rejected it (authentication, rate limit `429`, IP restriction, request size). The metrics do not separate the cause today (per-policy metrics are [planned](roadmap.md#observability)); a [`file-log`](policies/file-log.md) record's `denied_by` field names it per request.
+- `source="flow"`: a Flow policy rejected it (authentication, rate limit `429`, IP restriction, request size). The metrics do not separate the cause today (per-policy metrics are [planned](../roadmap.md#observability)); a [`file-log`](../policies/file-log.md) record's `denied_by` field names it per request.
 
-A sudden rise on one route is a misbehaving or abusive client; a rise across every route after a release is more likely a change in what clients send. Break by `method` to see whether it is reads or writes. The metrics never carry a client address or path, so identifying the client needs a per-request record — attach the [`file-log`](policies/file-log.md) policy, which records the client address, path and the matched route (see [Logging](logging.md)).
+A sudden rise on one route is a misbehaving or abusive client; a rise across every route after a release is more likely a change in what clients send. Break by `method` to see whether it is reads or writes. The metrics never carry a client address or path, so identifying the client needs a per-request record — attach the [`file-log`](../policies/file-log.md) policy, which records the client address, path and the matched route (see [Logging](logging.md)).
 
 **How much traffic hits no route?**
 
@@ -762,4 +762,4 @@ These are not exposed today:
 - Per-backend state (healthy, unhealthy, circuit open) and circuit-breaker state as metrics.
 - Per-policy metrics (calls, outcomes and duration for individual policies, enabled per policy instance), cache hit/miss counters, and authentication failures as their own count. Size-limit blocks, request and response, are counted; see [Size limits](#size-limits).
 
-> **Planned:** per-backend and per-policy metrics, and mTLS client-cert verification for the endpoint (TLS and basic/bearer authentication are already available — see [Securing the endpoint](#securing-the-endpoint)). See [Roadmap](roadmap.md#observability).
+> **Planned:** per-backend and per-policy metrics, and mTLS client-cert verification for the endpoint (TLS and basic/bearer authentication are already available — see [Securing the endpoint](#securing-the-endpoint)). See [Roadmap](../roadmap.md#observability).

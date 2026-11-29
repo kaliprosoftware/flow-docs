@@ -1,9 +1,9 @@
 # Comparisons
 
-> **New here?** Start with [Getting Started](../getting-started.md) or [Technical Overview](../technical-overview.md)
-> **Making a decision?** See [Design Decisions](../design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](../behavior.md)
-> **Looking for something specific?** [Protocols](../protocols.md) • [Configuration Reference](../configuration.md) • [Performance](../performance.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
+> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Performance](../performance/README.md)
 
 Flow measured against other gateways, on identical hardware with an identical workload.
 

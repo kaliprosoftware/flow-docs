@@ -8,7 +8,7 @@ scenarios — `key-from` selects what gets its own budget:
 | `"source-ip"` | client IP address | Stop one client overwhelming you |
 | `"uri-group"` | everything matching a pattern | Cap total traffic to an endpoint group |
 | `"uri"` | individual URI path | Stop one hot path starving the others |
-| `"client-id"` | authenticated client | Per-user/per-tenant limiting (requires `token-auth` before it; Flow refuses the configuration otherwise, see [Order checks](../policies.md#order-checks-when-the-configuration-loads)) |
+| `"client-id"` | authenticated client | Per-user/per-tenant limiting (requires `token-auth` before it; Flow refuses the configuration otherwise, see [Order checks](README.md#order-checks-when-the-configuration-loads)) |
 | `"header:<name>"` | value of a named header | Limit by tenant ID header or similar |
 | `"composite"` | combination of fields | Per-client-per-route or other multi-dimensional limits |
 | `"jwt-claim:<name>"` | authenticated client, with per-tier params | Subscription-tier limits — each tier gets its own params |
@@ -817,7 +817,7 @@ shown above.
 
 Multiple `rate-limit` filters can be declared at the same scope or across service and route
 scopes — each runs as an independent instance with its own bucket store. See
-[Stacking the same policy multiple times](../policies.md#stacking-the-same-policy-multiple-times)
+[Stacking the same policy multiple times](README.md#stacking-the-same-policy-multiple-times)
 in the policies index for the full rules and examples.
 
 ### About `max-buckets`
@@ -849,4 +849,4 @@ Once the bucket empties, the `200`s turn into `429`s.
 
 - [IP restriction](ip-restriction.md) — to block outright rather than throttle
 - [Token auth](token-auth.md) — required upstream of `key-from="client-id"`
-- [Policies index](../policies.md)
+- [Policies index](README.md)

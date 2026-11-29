@@ -90,7 +90,7 @@ Sustainable rate — the highest offered rate at which the gateway delivered 100
 | **Best configuration of each** | **28,000** | **13,200** | **2.12×** |
 
 All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run
-sweep](../performance.md) for the underlying data. The TLS+HTTP/2 (client) + TLS+HTTP/1.1
+sweep](../performance/README.md) for the underlying data. The TLS+HTTP/2 (client) + TLS+HTTP/1.1
 (backend) row needs no capability caveat, since both products are terminating HTTP/2 at the
 gateway and speaking HTTP/1.1 to the backend — a genuine apples-to-apples result. Its cleartext
 counterpart (h2c client + HTTP/1.1 backend) is also apples-to-apples for the same reason. The two end-to-end HTTP/2 rows have no KrakenD number
@@ -383,5 +383,5 @@ Figures are specific to KrakenD CE v2.13 as of the test dates above. Both produc
 time; re-run the commands above to check current behaviour.
 
 For Flow's own performance characteristics across configurations, independent of any
-comparison, see [Performance](../performance.md). See also the [glossary](glossary.md) and
+comparison, see [Performance](../performance/README.md). See also the [glossary](glossary.md) and
 [comparisons overview](README.md).

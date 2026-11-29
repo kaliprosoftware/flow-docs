@@ -1,7 +1,7 @@
 # Licensing
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Looking for something specific?** [Command line](cli.md) • [Operations](operations.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Looking for something specific?** [Command line](../configuration/cli.md) • [Operations](README.md)
 
 Flow is commercial software. Every instance needs a valid license file to start - this page
 explains what that means in practice: where the file goes, what Flow checks and what happens
@@ -75,7 +75,7 @@ configure; it's part of the license itself.
 Flow checks the license **at startup**. If a license expires *while Flow is already running*,
 Flow keeps serving traffic until the next restart; it does not notice mid-run.
 
-> **Planned:** a continuous license check while running. See [Roadmap](roadmap.md#operations).
+> **Planned:** a continuous license check while running. See [Roadmap](../roadmap.md#operations).
 
 ## Common problems
 
@@ -98,7 +98,7 @@ accidentally overriding the file location with a stale `FLOW_LICENSE_FILE` env v
 
 ## Related
 
-- [Command line](cli.md#--license-file-path) - the `--license-file` flag reference
-- [Operations](operations.md) - running Flow in production, including license file placement
+- [Command line](../configuration/cli.md#--license-file-path) - the `--license-file` flag reference
+- [Operations](README.md) - running Flow in production, including license file placement
   alongside other deployment concerns
-- [Getting Started](getting-started.md) - the license file as part of your first run
+- [Getting Started](../getting-started/README.md) - the license file as part of your first run

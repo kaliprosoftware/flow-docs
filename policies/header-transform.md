@@ -95,7 +95,7 @@ diagnose — the header simply isn't there.
 Routing (matching the request to a route) and backend selection (picking a connector from
 that route's pool) both happen **before** any `upstream-request` filter runs, using the
 request's **original** `Host` header (or TLS SNI on HTTPS) — see
-[Routing's "SNI and `Host`"](../routing.md#sni-and-host) for how that match works. By the time
+[Routing's "SNI and `Host`"](../configuration/routing.md#sni-and-host) for how that match works. By the time
 `header-transform` rewrites `Host`, the backend is already chosen; the new value travels only
 in the proxied request.
 
@@ -203,4 +203,4 @@ control if it holds real secrets.
 ## Related
 
 - [URI transform](uri-transform.md) — for the path and query string the backend sees, not headers
-- [Policies index](../policies.md)
+- [Policies index](README.md)

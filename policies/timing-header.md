@@ -83,5 +83,5 @@ or client rather than reading a header per request.
 ## Related
 
 - [Cache response](cache-response.md) — what these headers show on a cache hit
-- [Performance](../performance.md) — what limits Flow's throughput, and how to measure it
-- [Policies index](../policies.md)
+- [Performance](../performance/README.md) — what limits Flow's throughput, and how to measure it
+- [Policies index](README.md)

@@ -1,9 +1,9 @@
 # Performance
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](protocols.md) • [Configuration Reference](configuration.md) • [Routing](routing.md) • [Operations](operations.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
+> **Looking for something specific?** [Protocols](../protocols/README.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Operations](../operations/README.md)
 
 Flow's throughput is **CPU-bound and depends heavily on your configuration** .
 - TLS vs. cleartext
@@ -36,7 +36,7 @@ Two things follow, and both matter when comparing this page with another gateway
   latency each configuration produces while still delivering every request. Below the ceiling,
   latency is lower.
 
-> **Planned:** published figures for Flow's own added latency. See [Roadmap](roadmap.md#observability).
+> **Planned:** published figures for Flow's own added latency. See [Roadmap](../roadmap.md#observability).
 
 ## Headline numbers
 

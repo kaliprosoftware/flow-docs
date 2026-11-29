@@ -1,8 +1,8 @@
 # Where Flow Fits
 
-> **See also:** [How Flow Behaves](behavior.md) • [Roadmap](roadmap.md) • [FAQ](faq.md)
+> **See also:** [How Flow Behaves](../operations/behavior.md) • [Roadmap](../roadmap.md) • [FAQ](../getting-started/faq.md)
 
-Flow is a high-performance API and AI gateway: an API gateway today, growing into a gateway for LLMs, MCP servers, and AI agents. This page shows where it sits in an architecture and what to run alongside it. For what is available and what is planned, see the [Roadmap](roadmap.md).
+Flow is a high-performance API and AI gateway: an API gateway today, growing into a gateway for LLMs, MCP servers, and AI agents. This page shows where it sits in an architecture and what to run alongside it. For what is available and what is planned, see the [Roadmap](../roadmap.md).
 
 ---
 
@@ -87,13 +87,13 @@ Internet
 [Backends]
 ```
 
-> **Planned:** request validation, injection and bot protection, and JSON and XML threat limits. See [Roadmap](roadmap.md#security-and-authentication).
+> **Planned:** request validation, injection and bot protection, and JSON and XML threat limits. See [Roadmap](../roadmap.md#security-and-authentication).
 
 ---
 
 ## Caches and CDNs
 
-Flow caches responses in memory on each instance; see [Cache response](policies/cache-response.md). Run a shared cache or a CDN alongside Flow when you need a cache shared across instances or kept across restarts. The same page shows how.
+Flow caches responses in memory on each instance; see [Cache response](../policies/cache-response.md). Run a shared cache or a CDN alongside Flow when you need a cache shared across instances or kept across restarts. The same page shows how.
 
 ---
 
@@ -125,7 +125,7 @@ Internet
 ## Next steps
 
 - **Is Flow right for your use case?** See [Design Decisions](design-decisions.md)
-- **What does Flow do in detail?** See [Technical Overview](technical-overview.md)
-- **Which policies are available?** See [Policies](policies.md)
-- **Performance and capacity?** See [Performance](performance.md)
-- **What is released?** See [Changelog](changelog.md)
+- **What does Flow do in detail?** See [Technical Overview](../getting-started/technical-overview.md)
+- **Which policies are available?** See [Policies](../policies/README.md)
+- **Performance and capacity?** See [Performance](../performance/README.md)
+- **What is released?** See [Changelog](../changelog.md)

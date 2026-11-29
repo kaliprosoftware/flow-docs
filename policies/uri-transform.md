@@ -183,4 +183,4 @@ unaffected; only what Flow forwards changes.
 
 - [Redirect](redirect.md) — sends the *client* elsewhere instead, never calling the backend
 - [Header transform](header-transform.md) — for headers and the `Host` the backend sees
-- [Policies index](../policies.md)
+- [Policies index](README.md)

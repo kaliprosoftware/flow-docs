@@ -1,12 +1,12 @@
 # Protocols
 
-> **New here?** Start with [Getting Started](getting-started.md) or [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](design-decisions.md)
-> **Know what to expect?** See [How Flow Behaves](behavior.md)
+> **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
+> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
 
 ## Supported Protocols
 
-Flow supports HTTP/1.1, HTTP/2, and cleartext HTTP/2 (h2c) on both client-facing and upstream sides. TLS can be used optionally on either hop. For a complete, runnable TLS-termination config, see [`examples/tls-termination.kdl`](examples/tls-termination.kdl) in [Examples](examples.md).
+Flow supports HTTP/1.1, HTTP/2, and cleartext HTTP/2 (h2c) on both client-facing and upstream sides. TLS can be used optionally on either hop. For a complete, runnable TLS-termination config, see [`examples/tls-termination.kdl`](../examples/tls-termination.kdl) in [Examples](../getting-started/examples.md).
 
 | Protocol | Client→Flow | Flow→Upstream | Encryption | Notes |
 |---|---|---|---|---|
@@ -52,19 +52,19 @@ Flow can **terminate TLS** from incoming clients and/or **originate TLS** to ups
 ### Client address behind a TCP load balancer
 
 Flow decides who the client is from the connection's peer address, from `X-Forwarded-For`, or from a header you name (see
-[Real client IP](configuration.md#real-client-ip)). Those work when the thing in front of Flow is an HTTP-aware proxy or
+[Real client IP](../configuration/README.md#real-client-ip)). Those work when the thing in front of Flow is an HTTP-aware proxy or
 CDN that adds the header.
 
 A load balancer that works at the TCP level, or one that passes TLS through untouched, cannot add an HTTP header. It can
 forward the client's address in a **PROXY protocol** header at the start of the connection. Flow does not read that header
 today, so behind such a load balancer every connection appears to come from the load balancer, and policies keyed on the
-client address ([IP restriction](policies/ip-restriction.md), per-IP [rate limiting](policies/rate-limiting.md)) act on the
+client address ([IP restriction](../policies/ip-restriction.md), per-IP [rate limiting](../policies/rate-limiting.md)) act on the
 wrong address.
 
 Until then, either use a load balancer mode that preserves the client's source address, or put an HTTP-aware proxy in front
 of Flow and use `X-Forwarded-For`.
 
-> **Planned:** reading the PROXY protocol header from trusted load balancers. See [Roadmap](roadmap.md#protocols).
+> **Planned:** reading the PROXY protocol header from trusted load balancers. See [Roadmap](../roadmap.md#protocols).
 
 ### Strict HTTP/2 (`h2-only`)
 
@@ -78,7 +78,7 @@ If HTTP/1.1 is acceptable for the backend, use `proto="h2-or-h1"`:
 "backend.example.com:443" proto="h2-or-h1" tls-sni="backend.example.com"
 ```
 
-To diagnose a 502 from an `h2-only` connector, see [Troubleshooting](operations.md#502s-on-a-connector-with-protoh2-only).
+To diagnose a 502 from an `h2-only` connector, see [Troubleshooting](../operations/README.md#502s-on-a-connector-with-protoh2-only).
 
 ## Mixed Protocols
 
@@ -98,11 +98,11 @@ Throughput depends on three factors:
 2. **Protocol**: HTTP/2 multiplexing gains throughput compared with HTTP/1.1.
 3. **Multiplexing scope**: multiplexing on both hops gains the most; multiplexing on the client hop only gains less.
 
-For measured throughput, latency percentiles, memory, and CPU for each combination, see [Performance](performance.md).
+For measured throughput, latency percentiles, memory, and CPU for each combination, see [Performance](../performance/README.md).
 
 ## Configuration Examples
 
-See [Configuration Reference](configuration.md) for complete syntax. Here are protocol-specific snippets:
+See [Configuration Reference](../configuration/README.md) for complete syntax. Here are protocol-specific snippets:
 
 ### HTTP/1.1 Upstream
 
@@ -145,7 +145,7 @@ connectors {
 ## Next Steps
 
 - **Using WebSocket, gRPC, SSE, or GraphQL?** See [Non-REST Protocols](non-rest-protocols.md).
-- **Choosing a protocol?** See [Design Decisions](design-decisions.md) for scenarios and trade-offs.
-- **Configuring Flow?** See [Configuration Reference](configuration.md) for complete KDL syntax.
-- **Evaluating throughput?** See [Performance](performance.md) for detailed benchmarks and capacity planning.
-- **Understanding stream limits?** See [How Flow Behaves](behavior.md#http2-stream-concurrency) for HTTP/2 stream concurrency, and [Performance](performance.md#memory) for memory and CPU limits.
+- **Choosing a protocol?** See [Design Decisions](../evaluate/design-decisions.md) for scenarios and trade-offs.
+- **Configuring Flow?** See [Configuration Reference](../configuration/README.md) for complete KDL syntax.
+- **Evaluating throughput?** See [Performance](../performance/README.md) for detailed benchmarks and capacity planning.
+- **Understanding stream limits?** See [How Flow Behaves](../operations/behavior.md#http2-stream-concurrency) for HTTP/2 stream concurrency, and [Performance](../performance/README.md#memory) for memory and CPU limits.

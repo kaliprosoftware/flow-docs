@@ -135,10 +135,10 @@ The [Roadmap](roadmap.md) lists what is available and what is planned.
 Getting working gateay in 4 simple steps.
 
 1. Request a Flow Gateway license from <a href="[roadmap.md](https://tally.so/r/A7elXB)">here</a>
-2. Create a Gateway config file by reading through [Getting Started](getting-started.md) guide.
+2. Create a Gateway config file by reading through [Getting Started](getting-started/README.md) guide.
 > If you are in a rush to start, use a Quick Start from [`examples/quickstart.kdl`](examples/quickstart.kdl) - the simplest working config, routing everything to [httpbin.org](https://httpbin.org/anything). 
 
-> More examples can be found at [Examples](examples.md), including TLS, policies, gRPC and more.
+> More examples can be found at [Examples](getting-started/examples.md), including TLS, policies, gRPC and more.
 
 3. Start Flow once you have both config and license file
 <p align="center"><img src="images/termcard-start.svg" alt="flow --config-kdl gateway/config/quickstart.kdl --license-file client_license.json" width="100%" /></p>
@@ -147,34 +147,34 @@ Getting working gateay in 4 simple steps.
 flow --config-kdl gateway/config/quickstart.kdl --license-file client_license.json
 ```
 
-There are other options to pass the license file to flow with out passing the license each time. See [License](license.md) for more details.
+There are other options to pass the license file to flow with out passing the license each time. See [License](operations/license.md) for more details.
 
 4. With flow running its time to Test the endpoint via Flow. Try command below in cmd
 ```
 curl http://localhost:8080/anything
 ```
 
-To know more about license precedence order check [License](license.md)
+To know more about license precedence order check [License](operations/license.md)
 
 ## Documentation
 
 ### Frequently Asked Questions
-Looking for a short answer to frequent questions? [FAQ](faq.md)
+Looking for a short answer to frequent questions? [FAQ](getting-started/faq.md)
 
 ### Decide - When Should I use Flow?
 | Guide | What it covers |
 |---|---|
-| [Where Flow Fits](scope.md) | Is Flow the right tool? Where it sits alongside a service mesh, load balancer, WAF and cache |
-| [Design Decisions](design-decisions.md) | Which option should I choose? Protocol, load balancing, policies, routing patterns |
+| [Where Flow Fits](evaluate/README.md) | Is Flow the right tool? Where it sits alongside a service mesh, load balancer, WAF and cache |
+| [Design Decisions](evaluate/design-decisions.md) | Which option should I choose? Protocol, load balancing, policies, routing patterns |
 | [Comparisons](comparisons/README.md) | Measured against other gateways on identical hardware |
-| [Flow Benchmark](performance.md) | Measured throughput, latency and memory - to judge whether Flow meets your numbers |
+| [Flow Benchmark](performance/README.md) | Measured throughput, latency and memory - to judge whether Flow meets your numbers |
 
 ### Start here - If You want it running
 | Guide | What it covers |
 |---|---|
-| [Getting started](getting-started.md) | Install, run and verify your first gateway |
-| [Examples](examples.md) | Complete, working KDL configs you can download and run as is |
-| [Technical Overview](technical-overview.md) | How does it work? Core concepts and the request lifecycle |
+| [Getting started](getting-started/README.md) | Install, run and verify your first gateway |
+| [Examples](getting-started/examples.md) | Complete, working KDL configs you can download and run as is |
+| [Technical Overview](getting-started/technical-overview.md) | How does it work? Core concepts and the request lifecycle |
 
 ### Technical Stuff
 
@@ -182,28 +182,28 @@ Syntax:
 
 | Guide | What it covers |
 |---|---|
-| [Configuration](configuration.md) | Full KDL reference: system, logging, services, listeners, connectors |
-| [Command line](cli.md) | Every flag and how the CLI and config file interact |
+| [Configuration](configuration/README.md) | Full KDL reference: system, logging, services, listeners, connectors |
+| [Command line](configuration/cli.md) | Every flag and how the CLI and config file interact |
 
 What you can configure:
 
 | Guide | What it covers |
 |---|---|
-| [Routing](routing.md) | Matching requests to routes and how ties are broken |
-| [Policies](policies.md) | Every policy: what each does, its options and which phase it runs in |
-| [Protocols](protocols.md) | HTTP/1.1, HTTP/2, h2c: technical details and performance |
-| [Non-REST Protocols](non-rest-protocols.md) | WebSocket, gRPC, SSE, GraphQL, JSON-RPC |
-| [DNS Resolution](dns.md) | Hostname connectors, background refresh and what Flow does when DNS misbehaves |
+| [Routing](configuration/routing.md) | Matching requests to routes and how ties are broken |
+| [Policies](policies/README.md) | Every policy: what each does, its options and which phase it runs in |
+| [Protocols](protocols/README.md) | HTTP/1.1, HTTP/2, h2c: technical details and performance |
+| [Non-REST Protocols](protocols/non-rest-protocols.md) | WebSocket, gRPC, SSE, GraphQL, JSON-RPC |
+| [DNS Resolution](configuration/dns.md) | Hostname connectors, background refresh and what Flow does when DNS misbehaves |
 
 ### Run it in production
 | Guide | What it covers |
 |---|---|
-| [Operations](operations.md) | Running in production, zero-downtime upgrades, sizing |
-| [Logging](logging.md) | The application log and per-request records: what each carries, levels, destinations |
-| [Metrics](metrics.md) | The Prometheus endpoint: every metric, label and setting |
-| [Benchmark](performance.md) | Safe operating rates, capacity planning and tuning |
-| [How Flow Behaves](behavior.md) | What to expect at runtime: failures, rate limiting across instances, connections, streaming, WebSocket, license check |
-| [License](license.md) | The license file, where Flow looks for it and what happens at expiration |
+| [Operations](operations/README.md) | Running in production, zero-downtime upgrades, sizing |
+| [Logging](operations/logging.md) | The application log and per-request records: what each carries, levels, destinations |
+| [Metrics](operations/metrics.md) | The Prometheus endpoint: every metric, label and setting |
+| [Benchmark](performance/README.md) | Safe operating rates, capacity planning and tuning |
+| [How Flow Behaves](operations/behavior.md) | What to expect at runtime: failures, rate limiting across instances, connections, streaming, WebSocket, license check |
+| [License](operations/license.md) | The license file, where Flow looks for it and what happens at expiration |
 
 ### What's happening or happened
 | Guide | What it covers |
