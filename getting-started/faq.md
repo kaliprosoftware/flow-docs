@@ -2,11 +2,48 @@
 
 Short answers to frequently asked questions, with a link to the page that has the detail. For what is available and what is planned, see the [Roadmap](../roadmap.md).
 
-**Can Flow cache responses?** 
-Yes. cache-response policy does that. It is TTL-based, held in memory, `Cache-Control` aware, and supports Vary-based variants and per-identity isolation. See [Cache response](../policies/cache-response.md).
+Questions run top-down from product and positioning to the technical detail: what Flow is and where it fits, then what traffic it carries, the policies it applies, its performance, and finally how it is deployed and operated.
+
+## Scope and roadmap
+
+**Is Flow a service mesh, a load balancer, or a WAF?** 
+Flow sits alongside them; see [Where Flow Fits](../evaluate/README.md).
+
+The discovery and governance surfaces below each ship on their own timeline, so they are listed separately. For the current status of all of them, see [Discovery & governance](../discovery/README.md).
+
+**Does Flow have an MCP server registry?** 
+Not yet — the [MCP registry](../discovery/mcp-registry.md), where teams register MCP servers for discovery and governance, is on the [Roadmap](../roadmap.md#gateways). Flow carries MCP traffic today; the registry builds on top of it.
+
+**Does Flow have an agent registry?** 
+Not yet — the [Agent registry](../discovery/agent-registry.md), where teams register their agents for discovery and governance, is on the [Roadmap](../roadmap.md#gateways). Flow carries agent (A2A) traffic today; the registry builds on top of it.
+
+**Does Flow have a skills registry?** 
+Not yet — the [Skills registry](../discovery/skills-registry.md), for discovering and governing the skills available across your platform, is on the [Roadmap](../roadmap.md#gateways).
+
+**Does Flow have a model catalogue?** 
+Not yet — the [Model catalogue](../discovery/model-catalogue.md), the organization's central list of purchased models with per-team access control and usage records, is on the [Roadmap](../roadmap.md#gateways). Flow routes to the model providers you configure today; the catalogue builds on top of it.
+
+## Traffic and protocols
 
 **Can Flow proxy gRPC?** 
 Yes. gRPC over cleartext HTTP/2 or TLS, on either hop between the client, Flow and the backend, including streaming calls, is proxied end to end. See [gRPC](../traffic/non-rest.md#grpc).
+
+**Can Flow do virtual hosting?** 
+Yes, by TLS SNI or by header matching. See [Routing](../configuration/routing.md).
+
+**Can Flow sit in front of an LLM provider?** 
+Yes, for the traffic today. LLM provider APIs are HTTPS with Server-Sent Events for streaming — protocols Flow already handles — so Flow routes, secures, rate-limits and caches that traffic now; it is the foundation the LLM gateway builds on. The AI-aware control layer (token and spend budgets, model routing, provider failover, AI caching, guardrails) is on the [Roadmap](../roadmap.md#gateways). See [LLM gateway](../llm/README.md).
+
+**Can Flow proxy MCP traffic?** 
+Yes. MCP is JSON-RPC over HTTP (Streamable HTTP with SSE) — Flow carries it today with routing, security and rate limiting as the foundation; tool-level access control and MCP-aware guardrails are on the [Roadmap](../roadmap.md#gateways). See [MCP gateway](../mcp/README.md).
+
+**Can Flow handle agent-to-agent (A2A) traffic?** 
+Yes. A2A is HTTP with JSON-RPC and SSE — Flow carries it today with routing, security and rate limiting as the foundation; agent-aware control such as iteration budgets and task correlation is on the [Roadmap](../roadmap.md#gateways). See [Agent gateway](../agents/README.md).
+
+## Policies and traffic control
+
+**Can Flow cache responses?** 
+Yes. cache-response policy does that. It is TTL-based, held in memory, `Cache-Control` aware, and supports Vary-based variants and per-identity isolation. See [Cache response](../policies/cache-response.md).
 
 **Can Flow redirect HTTP to HTTPS, or move an API to a new address?** 
 Yes. The `redirect` policy can do that. It answers with a `3xx` and a `Location` and never calls the backend. For http to https, run a small service on the plain port that redirects everything. See [Redirect](../policies/redirect.md).
@@ -26,11 +63,12 @@ Yes. Set `health-check "Active"` in the `load-balance` block and Flow probes eac
 **Do rate limits apply across several Flow instances?** 
 No. Each instance keeps its own in-memory limits, so a client's effective limit is the configured limit multiplied by the number of instances behind your load balancer. See [How Flow Behaves](../operations/behavior.md#multiple-instances) for how to size for that, and the [Roadmap](../roadmap.md#traffic-control) for status.
 
+## Performance
+
 **What throughput can I expect?** 
 It depends on CPU cores, protocol, encryption, payload size, number of policies and other factors based on usecase: roughly 14,000 to 28,000 requests per second on 2 cores is what has been benchmarked. For details See [Performance](../performance/README.md).
 
-**Can Flow do virtual hosting?** 
-Yes, by TLS SNI or by header matching. See [Routing](../configuration/routing.md).
+## Deployment and operations
 
 **Can Flow run in Kubernetes?** 
 Yes. Deploy it as a DaemonSet or a Deployment and expose it with a Service. Upstream connectors accept Kubernetes DNS names such as `orders-svc.default.svc.cluster.local:8080` and refresh the backend pool when the address changes. Discovery is DNS-based, not watch-based. See [DNS Resolution](../configuration/dns.md).
@@ -40,6 +78,3 @@ Yes. Every instance needs a valid license file, checked at startup. See [Licensi
 
 **How do I see what Flow is doing?** 
 Flow exposes a Prometheus [metrics endpoint](../operations/metrics.md), can add [timing headers](../policies/timing-header.md) to responses, and writes application logs. See [Operations](../operations/README.md#logging).
-
-**Is Flow a service mesh, a load balancer, or a WAF?** 
-Flow sits alongside them; see [Where Flow Fits](../evaluate/README.md).
