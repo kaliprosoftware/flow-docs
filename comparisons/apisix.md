@@ -4,8 +4,8 @@ A throughput and latency comparison of Flow and Apache APISIX, measured on the s
 hardware with an identical workload.
 
 **TL;DR**
-- Flow leads in every configuration, from 1.12× (both cleartext HTTP/1.1 and the
-  cleartext-h2c-client/HTTP/1.1-backend row) up to 4.6× (TLS+HTTP/1.1, where APISIX pays a full
+- Flow leads in every configuration, from 1.12× (cleartext HTTP/1.1, the closest matchup) up to
+  4.8× (TLS+HTTP/1.1, where APISIX pays a full
   TLS handshake per request). All of Flow's figures are 5-minute sustained-confirmed — see the
   throughput table below.
 - APISIX's TLS+HTTP/1.1 ceiling (3,100 req/s) is CPU-bound on TLS handshake cost, not a
@@ -88,13 +88,13 @@ overstates capacity for both products — see [Test setup](#test-setup) below).
 
 | Configuration | **Flow** | **APISIX** | Ratio |
 |---|---|---|---|
-| TLS + HTTP/1.1 (both hops) | **14,300** | 3,100 | **4.6×** |
+| TLS + HTTP/1.1 (both hops) | **14,900** | 3,100 | **4.8×** |
 | Cleartext HTTP/1.1 (both hops) | **18,500** | 16,500 | **1.12×** |
-| HTTP/2 end-to-end (TLS, Flow only) | **20,000** | **Not supported** | — |
-| HTTP/2 (client) + HTTP/1.1 (backend), TLS (both products) | **17,000** | 10,600 | **1.60×** |
-| HTTP/2 end-to-end (cleartext, h2c, Flow only) | **28,000** | **Not supported** | — |
-| HTTP/2 (client) + HTTP/1.1 (backend), cleartext (both products) | **22,700** | 19,000 | **1.19×** |
-| **Best configuration of each** | **28,000** | **19,000** | 1.47× |
+| HTTP/2 end-to-end (TLS, Flow only) | **24,500** | **Not supported** | — |
+| HTTP/2 (client) + HTTP/1.1 (backend), TLS (both products) | **18,000** | 10,600 | **1.70×** |
+| HTTP/2 end-to-end (cleartext, h2c, Flow only) | **32,000** | **Not supported** | — |
+| HTTP/2 (client) + HTTP/1.1 (backend), cleartext (both products) | **24,000** | 19,000 | **1.26×** |
+| **Best configuration of each** | **32,000** | **19,000** | 1.68× |
 
 All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run
 sweep](../performance/README.md) for the underlying data. APISIX's 16,500 and 3,100 figures are also
@@ -106,36 +106,36 @@ the two end-to-end HTTP/2 rows have no APISIX equivalent in this test and carry 
 ```
 Sustained req/s — longer bar is better
 
-TLS+HTTP/1.1         Flow   ████████████████████                14,300
+TLS+HTTP/1.1         Flow   █████████████████████               14,900
                      APISIX ████                                  3,100
 
 Cleartext H1/H1      Flow   ██████████████████████████           18,500
                      APISIX ████████████████████████             16,500
 
-HTTP/2 end-to-end    Flow   █████████████████████████████        20,000
+HTTP/2 end-to-end    Flow   ███████████████████████████████████  24,500
 (TLS)                APISIX Not supported
 
-TLS-H2 → H1/1        Flow   ████████████████████████             17,000
+TLS-H2 → H1/1        Flow   ██████████████████████████           18,000
 (both products)      APISIX ███████████████                      10,600
 
-HTTP/2 end-to-end    Flow   ████████████████████████████████████████ 28,000
+HTTP/2 end-to-end    Flow   █████████████████████████████████████████████ 32,000
 (cleartext, h2c)     APISIX Not supported
 
-h2c → H1/1           Flow   ████████████████████████████████     22,700
+h2c → H1/1           Flow   ██████████████████████████████████   24,000
 (both products)      APISIX ███████████████████████████          19,000
 ```
 
 Three things to read from this table:
 
-- **The gap is widest on TLS + HTTP/1.1** (4.6×), where APISIX's ceiling (3,100 req/s) is set
+- **The gap is widest on TLS + HTTP/1.1** (4.8×), where APISIX's ceiling (3,100 req/s) is set
   by CPU-bound TLS handshake cost — one full handshake per request — not the same
   LuaJIT/connection-pool ceiling that governs its other configurations.
 - **The gap is narrowest on cleartext HTTP/1.1** (1.12×) — the configuration with no encryption
   cost and an identical hop shape on both products. This is the closest, most direct comparison
   in this document.
-- **Flow's two end-to-end HTTP/2 rows (20,000 and 28,000) have no APISIX equivalent** — APISIX's
+- **Flow's two end-to-end HTTP/2 rows (24,500 and 32,000) have no APISIX equivalent** — APISIX's
   standalone config in this test never runs HTTP/2 to the backend. On the two rows where both
-  products use the same client-H2/backend-H1 shape, Flow leads 1.60× (TLS) and 1.19×
+  products use the same client-H2/backend-H1 shape, Flow leads 1.70× (TLS) and 1.26×
   (cleartext) — genuine like-for-like results, not capability gaps.
 
 ## Latency
@@ -149,14 +149,14 @@ Flow's two end-to-end-HTTP/2 configurations have no APISIX equivalent (see above
 
 | Configuration | Product | Min | Mean | p50 | p90 | p95 | p99 | Max |
 |---|---|---|---|---|---|---|---|---|
-| TLS + HTTP/1.1 (Flow 14,300 / APISIX 3,100) | **Flow** | **446 µs** | **5.90 ms** | **4.93 ms** | **10.94 ms** | **12.41 ms** | **15.48 ms** | **188.9 ms** |
-| TLS + HTTP/1.1 (Flow 14,300 / APISIX 3,100) | APISIX | 413 µs | 28.52 ms | 32.28 ms | 54.85 ms | 74.81 ms | 106.37 ms | 946.6 ms |
+| TLS + HTTP/1.1 (Flow 14,900 / APISIX 3,100) | **Flow** | **446 µs** | **5.90 ms** | **4.93 ms** | **10.94 ms** | **12.41 ms** | **15.48 ms** | **188.9 ms** |
+| TLS + HTTP/1.1 (Flow 14,900 / APISIX 3,100) | APISIX | 413 µs | 28.52 ms | 32.28 ms | 54.85 ms | 74.81 ms | 106.37 ms | 946.6 ms |
 | Cleartext H1/H1 (Flow 18,500 / APISIX 16,500) | **Flow** | 433 µs | 6.91 ms | 6.83 ms | 10.10 ms | 11.10 ms | **13.41 ms** | **31.3 ms** |
 | Cleartext H1/H1 (Flow 18,500 / APISIX 16,500) | APISIX | **387 µs** | **5.44 ms** | **5.04 ms** | **9.26 ms** | **10.51 ms** | 13.22 ms | 94.8 ms |
-| TLS-H2 (client) → H1 (backend) (Flow 17,000 / APISIX 10,600) | **Flow** | 620 µs | **6.00 ms** | **5.50 ms** | **9.40 ms** | **10.86 ms** | **14.16 ms** | **92.4 ms** |
-| TLS-H2 (client) → H1 (backend) (Flow 17,000 / APISIX 10,600) | APISIX | **415 µs** | 12.66 ms | 13.25 ms | 21.12 ms | 23.32 ms | 31.47 ms | 3.089 s |
-| h2c (client) → H1 (backend) (Flow 22,700 / APISIX 19,000) | **Flow** | 447 µs | **7.16 ms** | **6.87 ms** | **11.34 ms** | **12.32 ms** | **14.05 ms** | **30.9 ms** |
-| h2c (client) → H1 (backend) (Flow 22,700 / APISIX 19,000) | APISIX | **316 µs** | 7.76 ms | 8.15 ms | 12.22 ms | 13.40 ms | 16.41 ms | 3.021 s |
+| TLS-H2 (client) → H1 (backend) (Flow 18,000 / APISIX 10,600) | **Flow** | 620 µs | **6.00 ms** | **5.50 ms** | **9.40 ms** | **10.86 ms** | **14.16 ms** | **92.4 ms** |
+| TLS-H2 (client) → H1 (backend) (Flow 18,000 / APISIX 10,600) | APISIX | **415 µs** | 12.66 ms | 13.25 ms | 21.12 ms | 23.32 ms | 31.47 ms | 3.089 s |
+| h2c (client) → H1 (backend) (Flow 24,000 / APISIX 19,000) | **Flow** | 447 µs | **7.16 ms** | **6.87 ms** | **11.34 ms** | **12.32 ms** | **14.05 ms** | **30.9 ms** |
+| h2c (client) → H1 (backend) (Flow 24,000 / APISIX 19,000) | APISIX | **316 µs** | 7.76 ms | 8.15 ms | 12.22 ms | 13.40 ms | 16.41 ms | 3.021 s |
 
 A pattern holds across all four rows: **Flow's max latency stays two to three orders of
 magnitude tighter than APISIX's** at the tail. The two HTTP/2 rows are the clearest case —
@@ -195,16 +195,16 @@ a tighter latency distribution under sustained saturation, not just a faster med
 ```text
 p99 latency at each product's own sustained ceiling (ms)
 
-TLS+HTTP/1.1    Flow   14,300 rps ██████                                   15.48 ms
+TLS+HTTP/1.1    Flow   14,900 rps ██████                                   15.48 ms
                 APISIX  3,100 rps ████████████████████████████████████████ 106.37 ms
 
 Cleartext H1/H1 Flow   18,500 rps █████                                    13.41 ms
                 APISIX 16,500 rps █████                                    13.22 ms
 
-TLS-H2 → H1     Flow   17,000 rps █████                                    14.16 ms
+TLS-H2 → H1     Flow   18,000 rps █████                                    14.16 ms
                 APISIX 10,600 rps ████████████                             31.47 ms
 
-h2c → H1        Flow   22,700 rps █████                                    14.05 ms
+h2c → H1        Flow   24,000 rps █████                                    14.05 ms
                 APISIX 19,000 rps █████                                    16.41 ms
 ```
 
@@ -213,27 +213,6 @@ so this isn't a like-for-like rate comparison (see above); it shows each product
 at its own limit, not a speed difference. On the other three rows the gap is much wider, driven
 by TLS handshake cost (TLS+HTTP/1.1) and connection-pool/GC pressure at the tail (the two
 HTTP/2 rows) — see the full-percentile table above for the min/mean/p50 context.
-
-### How each product fails past its ceiling
-
-Flow has no sharp cliff past its ceiling — the transition is a smooth degradation. All three of
-Flow's sustained-tested configurations (TLS-H2, cleartext h2c, h2c-client/H1-backend) show a
-**graceful plateau** past their ceiling: delivered throughput flattens and latency rises
-smoothly, with no collapse — see [what happens past the
-ceiling](../performance/README.md#what-happens-past-the-ceiling--read-this-before-you-set-a-rate) for a
-worked example. Both products now read the same way in this section:
-
-- **Flow**: CPU-bound, and degrades gracefully. Past the sustained ceiling, delivered throughput
-  flattens rather than dropping, and latency rises smoothly rather than spiking — see the worked
-  example linked above (offering 21,000 against a 20,000 TLS-H2 ceiling still delivers ~19,850
-  req/s at 100% success, mean latency up only from 6.73 ms to 7.14 ms).
-- **APISIX, all four configurations**: CPU-bound, and all degrade gracefully rather than
-  cliffing. TLS+HTTP/1.1 has the lowest ceiling (mean latency rises steeply from ~1.7 ms at
-  2,900 req/s to ~28.5 ms by 3,100 req/s, then stays in the 28–42 ms range through 3,600 req/s
-  rather than spiking further — CPU-bound on TLS handshake cost, one full handshake per
-  request). H1/H1 shows only a ~23% latency rise (delivery stays at 100%) at 16.7k req/s, 200
-  req/s past its 16.5k ceiling; h2c and TLS-H2 show similarly smooth transitions (see APISIX's
-  own benchmark notes for detail).
 
 ## Memory
 
@@ -278,8 +257,7 @@ All ceilings in the throughput table above are **sustained** figures — confirm
 5 minutes (APISIX) or 10 minutes (Flow), not 60-second bursts. This matters most for APISIX's
 H1/H1 row: an earlier round of testing that used 60-second bursts with an under-provisioned
 load generator reported a ceiling roughly 35% lower than the sustained, properly-provisioned
-figure in this document — see [How each product fails past its
-ceiling](#how-each-product-fails-past-its-ceiling) above. Every ceiling reported in this
+figure in this document. Every ceiling reported in this
 document was independently confirmed with a sustained run at the reported rate and at least one
 rate above it, to verify the boundary — not inferred from a single burst test.
 

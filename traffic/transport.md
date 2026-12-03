@@ -25,15 +25,15 @@ Flow supports HTTP/1.1, HTTP/2, and cleartext HTTP/2 (h2c) on both client-facing
 
 The classic protocol: one HTTP request per connection. Safe, universally supported, straightforward to debug. Without multiplexing, achieving high throughput requires many concurrent connections, each with its own memory footprint and TCP overhead.
 
-**Throughput baseline**: ~14,300 req/s (cleartext) or ~14,300 req/s (TLS).
+**Throughput baseline**: ~18,500 req/s (cleartext) or ~14,900 req/s (TLS).
 
 ### HTTP/2 over TLS
 
 HTTP/2 allows multiple streams to share one connection (multiplexing). ALPN (Application Layer Protocol Negotiation) is used during the TLS handshake to agree on protocol version. **Requires TLS** — browsers and most clients enforce this.
 
-Multiplexing recovers much of the per-connection cost: ~1.5× throughput gain over HTTP/1.1 depending on configuration.
+Multiplexing recovers much of the per-connection cost: ~1.6× throughput gain over HTTP/1.1 depending on configuration.
 
-**Throughput**: ~20,000 req/s (TLS, both hops) or ~17,000 req/s (TLS client, TLS HTTP/1.1 backend).
+**Throughput**: ~24,500 req/s (TLS, both hops) or ~18,000 req/s (TLS client, TLS HTTP/1.1 backend).
 
 ### HTTP/2 Cleartext (h2c)
 
@@ -43,7 +43,7 @@ HTTP/2 without encryption. Uses "prior knowledge" — no ALPN negotiation, no TL
 
 Multiplexing removes per-connection churn entirely: ~2× throughput gain over HTTP/1.1.
 
-**Throughput baseline**: ~28,000 req/s (both hops) or ~22,700 req/s (client h2c, backend HTTP/1.1).
+**Throughput baseline**: ~32,000 req/s (both hops) or ~24,000 req/s (client h2c, backend HTTP/1.1).
 
 ### TLS Termination
 
@@ -155,4 +155,4 @@ connectors {
 - **Choosing a protocol?** See [Design Decisions](../evaluate/design-decisions.md) for scenarios and trade-offs.
 - **Configuring Flow?** See [Configuration Reference](../configuration/README.md) for complete KDL syntax.
 - **Evaluating throughput?** See [Performance](../performance/README.md) for detailed benchmarks and capacity planning.
-- **Understanding stream limits?** See [How Flow Behaves](../operations/behavior.md#http2-stream-concurrency) for HTTP/2 stream concurrency, and [Performance](../performance/README.md#memory) for memory and CPU limits.
+- **Understanding stream limits?** See [How Flow Behaves](../operations/behavior.md#http2-stream-concurrency) for HTTP/2 stream concurrency, and [Tuning Flow for performance](../performance/tuning.md#memory) for memory and CPU limits.

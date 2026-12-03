@@ -6,7 +6,7 @@ identical hardware with an identical workload.
 **TL;DR**
 - On cleartext HTTP/1.1, the two products are roughly tied — the closest matchup in this
   document, not a clear win for either side.
-- Flow's advantage appears once TLS or HTTP/2 is introduced (1.24×–1.56×), and its memory
+- Flow's advantage appears once TLS or HTTP/2 is introduced (1.38×–1.78×), and its memory
   footprint is ~20–25× smaller than Kong's under load (20–30 MB vs. ~610–690 MB).
 - Kong was tested unlicensed (free-tier feature set); a licensed deployment with plugins
   enabled was not measured.
@@ -83,35 +83,35 @@ requests (≥99.9%).
 
 | Configuration | **Flow** | **Kong** | Ratio |
 |---|---|---|---|
-| TLS + HTTP/1.1 (both hops) | **14,300** | 11,500 | **1.24×** |
+| TLS + HTTP/1.1 (both hops) | **14,900** | 11,500 | **1.30×** |
 | Cleartext HTTP/1.1 (both hops) | **18,500** (sustained-confirmed) | **~18,000** (provisional, 60s only) | **~1.03× — roughly tied** |
-| HTTP/2 end-to-end (TLS) | **20,000** | **Not supported** | — |
-| TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) | **17,000** (sustained) | ~13,000 (provisional) | **~1.31×** |
-| HTTP/2 end-to-end (cleartext, h2c) | **28,000** | **Not supported** | — |
-| HTTP/2 (client) + HTTP/1.1 (backend), cleartext | **22,700** (sustained) | ~17,000 (provisional) | **~1.34×** |
-| **Best configuration of each** | **28,000** | **~18,000** | **~1.56×** |
+| HTTP/2 end-to-end (TLS) | **24,500** | **Not supported** | — |
+| TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) | **18,000** (sustained) | ~13,000 (provisional) | **~1.38×** |
+| HTTP/2 end-to-end (cleartext, h2c) | **32,000** | **Not supported** | — |
+| HTTP/2 (client) + HTTP/1.1 (backend), cleartext | **24,000** (sustained) | ~17,000 (provisional) | **~1.41×** |
+| **Best configuration of each** | **32,000** | **~18,000** | **~1.78×** |
 
-All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run sweep](../performance/README.md) for the underlying data. The TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) row is the one *confirmed* HTTP/2 comparison here that needs no capability caveat, since both products terminate HTTP/2 at the gateway and speak HTTP/1.1 to the backend. Flow's side is a 5-minute sustained figure; Kong's ~13,000 is still 60-second-burst only, so read the 1.31× ratio as provisional pending Kong's own sustained re-run. The two end-to-end HTTP/2 rows have no Kong number because Kong cannot speak HTTP/2 to a backend under any configuration — a hard capability gap, not a slower result.
+All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run sweep](../performance/README.md) for the underlying data. The TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) row is the one *confirmed* HTTP/2 comparison here that needs no capability caveat, since both products terminate HTTP/2 at the gateway and speak HTTP/1.1 to the backend. Flow's side is a 5-minute sustained figure; Kong's ~13,000 is still 60-second-burst only, so read the 1.38× ratio as provisional pending Kong's own sustained re-run. The two end-to-end HTTP/2 rows have no Kong number because Kong cannot speak HTTP/2 to a backend under any configuration — a hard capability gap, not a slower result.
 
 ```
 Sustained req/s — longer bar is better
 
-TLS+HTTP/1.1        Flow ████████████████████            14,300
+TLS+HTTP/1.1        Flow █████████████████████           14,900
                     Kong ████████████████                11,500
 
 Cleartext H1/H1     Flow ██████████████████████████       18,500
                     Kong █████████████████████████        ~18,000  (roughly tied)
 
-HTTP/2 end-to-end   Flow ████████████████████████████     20,000
+HTTP/2 end-to-end   Flow ███████████████████████████████████ 24,500
 (TLS)               Kong Not supported
 
-TLS+HTTP/2→H1.1     Flow ████████████████████████         17,000
+TLS+HTTP/2→H1.1     Flow █████████████████████████        18,000
                     Kong ██████████████████               ~13,000
 
-HTTP/2 end-to-end   Flow ████████████████████████████████████████████ 28,000
+HTTP/2 end-to-end   Flow ████████████████████████████████████████████ 32,000
 (cleartext, h2c)    Kong Not supported
 
-h2c-client→H1.1     Flow ███████████████████████████████████ 22,700
+h2c-client→H1.1     Flow ██████████████████████████████████  24,000
                     Kong ████████████████████████         ~17,000
 ```
 
@@ -125,9 +125,9 @@ Three things to read from this table:
   settled result in either direction.
 - **On the two confirmed apples-to-apples HTTP/2 comparisons** — TLS+HTTP/2 (client) +
   TLS+HTTP/1.1 (backend), and the new cleartext h2c-client + HTTP/1.1-backend row — Flow leads
-  ~1.31× and ~1.26× respectively (both provisional on Kong's side, pending Kong's own
+  ~1.38× and ~1.41× respectively (both provisional on Kong's side, pending Kong's own
   sustained re-run).
-- **Flow's two end-to-end HTTP/2 rows (20,000 and 28,000) have no Kong equivalent at all**:
+- **Flow's two end-to-end HTTP/2 rows (24,500 and 32,000) have no Kong equivalent at all**:
   Kong cannot speak HTTP/2 to a backend, so those numbers describe what Flow alone is capable
   of, not a ratio.
 
@@ -144,14 +144,14 @@ figure.
 
 | Configuration | Product | Min | Mean | p50 | p90 | p95 | p99 | Max |
 |---|---|---|---|---|---|---|---|---|
-| TLS + HTTP/1.1 (Flow 14,300 / Kong 11,500) | **Flow** | 446 µs | **5.90 ms** | 4.93 ms | **10.94 ms** | **12.41 ms** | **15.48 ms** | **188.9 ms** |
-| TLS + HTTP/1.1 (Flow 14,300 / Kong 11,500) | Kong | **374 µs** | 4.54 ms | **1.29 ms** | 11.71 ms | 13.16 ms | 28.12 ms | 256.2 ms |
+| TLS + HTTP/1.1 (Flow 14,900 / Kong 11,500) | **Flow** | 446 µs | **5.90 ms** | 4.93 ms | **10.94 ms** | **12.41 ms** | **15.48 ms** | **188.9 ms** |
+| TLS + HTTP/1.1 (Flow 14,900 / Kong 11,500) | Kong | **374 µs** | 4.54 ms | **1.29 ms** | 11.71 ms | 13.16 ms | 28.12 ms | 256.2 ms |
 | Cleartext H1/H1 (Flow 18,500 / Kong ~18,000) | **Flow** | 433 µs | **6.91 ms** | **6.83 ms** | **10.10 ms** | **11.10 ms** | **13.41 ms** | **31.3 ms** |
 | Cleartext H1/H1 (Flow 18,500 / Kong ~18,000) | Kong | **320–358 µs** | 7.08–7.25 ms | 7.31–7.59 ms | 9.32–9.35 ms | 10.56–10.77 ms | 17.24–18.06 ms | 50.8–64.5 ms |
-| TLS-H2 (client) → H1 (backend) (Flow 17,000 / Kong ~13,000) | **Flow** | 620 µs | **6.00 ms** | **5.50 ms** | **9.40 ms** | **10.86 ms** | **14.16 ms** | **92.4 ms** |
-| TLS-H2 (client) → H1 (backend) (Flow 17,000 / Kong ~13,000) | Kong | **478 µs** | 10.95 ms | 11.64 ms | 18.96 ms | 21.60 ms | 44.54 ms | 233.1 ms |
-| h2c (client) → H1 (backend) (Flow 22,700 / Kong ~17,000) | **Flow** | 447 µs | **7.16 ms** | **6.87 ms** | **11.34 ms** | **12.32 ms** | **14.05 ms** | **30.9 ms** |
-| h2c (client) → H1 (backend) (Flow 22,700 / Kong ~17,000) | Kong | **436 µs** | 8.25 ms | 8.61 ms | 13.73 ms | 16.22 ms | 29.29 ms | 1.01 s (outlier) |
+| TLS-H2 (client) → H1 (backend) (Flow 18,000 / Kong ~13,000) | **Flow** | 620 µs | **6.00 ms** | **5.50 ms** | **9.40 ms** | **10.86 ms** | **14.16 ms** | **92.4 ms** |
+| TLS-H2 (client) → H1 (backend) (Flow 18,000 / Kong ~13,000) | Kong | **478 µs** | 10.95 ms | 11.64 ms | 18.96 ms | 21.60 ms | 44.54 ms | 233.1 ms |
+| h2c (client) → H1 (backend) (Flow 24,000 / Kong ~17,000) | **Flow** | 447 µs | **7.16 ms** | **6.87 ms** | **11.34 ms** | **12.32 ms** | **14.05 ms** | **30.9 ms** |
+| h2c (client) → H1 (backend) (Flow 24,000 / Kong ~17,000) | Kong | **436 µs** | 8.25 ms | 8.61 ms | 13.73 ms | 16.22 ms | 29.29 ms | 1.01 s (outlier) |
 
 The pattern holds on every row: Kong's tail (p95/p99/max) runs well beyond Flow's even where
 Kong's ceiling rate is lower. The h2c row's Kong max (1.01 s) is a documented single-run
@@ -160,16 +160,16 @@ outlier rather than a systemic tail problem — its own p99 was unremarkable at 
 ```text
 p99 latency at each product's own ceiling (ms)
 
-TLS+HTTP/1.1    Flow 14,300 rps ██████████████                            15.48 ms
+TLS+HTTP/1.1    Flow 14,900 rps ██████████████                            15.48 ms
                 Kong 11,500 rps █████████████████████████                 28.12 ms
 
 Cleartext H1/H1 Flow 18,500 rps ████████████                              13.41 ms
                 Kong ~18,000 rps ████████████████                         17.65 ms
 
-TLS-H2 → H1     Flow 17,000 rps █████████████                             14.16 ms
+TLS-H2 → H1     Flow 18,000 rps █████████████                             14.16 ms
                 Kong ~13,000 rps ████████████████████████████████████████ 44.54 ms
 
-h2c → H1        Flow 22,700 rps █████████████                             14.05 ms
+h2c → H1        Flow 24,000 rps █████████████                             14.05 ms
                 Kong ~17,000 rps ██████████████████████████               29.29 ms
 ```
 

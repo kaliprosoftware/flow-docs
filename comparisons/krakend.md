@@ -4,12 +4,12 @@ A throughput, latency, and memory comparison of Flow and KrakenD Community Editi
 on identical hardware with an identical workload.
 
 **TL;DR**
-- On like-for-like HTTP/1.1, Flow leads both configurations — 1.20× with TLS, 1.40× without.
+- On like-for-like HTTP/1.1, Flow leads both configurations — 1.25× with TLS, 1.40× without.
   All Flow figures are 5-minute sustained-confirmed.
-- On the two apples-to-apples HTTP/2-on-the-client-hop comparisons, Flow leads **1.60×** (TLS)
-  and **1.98×** (cleartext) — because KrakenD CE cannot speak HTTP/2 to the backend, so it never
+- On the two apples-to-apples HTTP/2-on-the-client-hop comparisons, Flow leads **1.70×** (TLS)
+  and **2.22×** (cleartext) — because KrakenD CE cannot speak HTTP/2 to the backend, so it never
   gets the multiplexing benefit on that hop that Flow does.
-- Flow's genuine end-to-end HTTP/2 configurations (20,000 TLS, 28,000 cleartext h2c) have **no
+- Flow's genuine end-to-end HTTP/2 configurations (24,500 TLS, 32,000 cleartext h2c) have **no
   KrakenD equivalent at all** — a hard capability gap, not a ratio. KrakenD CE cannot speak
   HTTP/2 to a backend under any configuration.
 - Flow's memory footprint is roughly 3–4× smaller at every point measured.
@@ -81,13 +81,13 @@ Sustainable rate — the highest offered rate at which the gateway delivered 100
 
 | Configuration | **Flow** | **KrakenD CE** | Ratio |
 |---|---|---|---|
-| TLS + HTTP/1.1 (both hops) | **14,300** | 11,900 | **1.20×** |
+| TLS + HTTP/1.1 (both hops) | **14,900** | 11,900 | **1.25×** |
 | Cleartext HTTP/1.1 (both hops) | **18,500** | 13,200 | **1.40×** |
-| HTTP/2 end-to-end (TLS) | **20,000** | **Not supported** | — |
-| TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) | **17,000** | 10,600 | **1.60×** |
-| HTTP/2 end-to-end (cleartext, h2c) | **28,000** | **Not supported** | — |
-| HTTP/2 (client) + HTTP/1.1 (backend), cleartext | **22,700** | 10,800 | **2.10×** |
-| **Best configuration of each** | **28,000** | **13,200** | **2.12×** |
+| HTTP/2 end-to-end (TLS) | **24,500** | **Not supported** | — |
+| TLS+HTTP/2 (client) + TLS+HTTP/1.1 (backend) | **18,000** | 10,600 | **1.70×** |
+| HTTP/2 end-to-end (cleartext, h2c) | **32,000** | **Not supported** | — |
+| HTTP/2 (client) + HTTP/1.1 (backend), cleartext | **24,000** | 10,800 | **2.22×** |
+| **Best configuration of each** | **32,000** | **13,200** | **2.42×** |
 
 All of Flow's figures are 5-minute sustained-confirmed — see [Flow's own sustained-run
 sweep](../performance/README.md) for the underlying data. The TLS+HTTP/2 (client) + TLS+HTTP/1.1
@@ -100,38 +100,38 @@ capability gap, not a slower result.
 ```
 Sustained req/s — longer bar is better
 
-TLS+HTTP/1.1        Flow    ████████████████████████ 14,300
+TLS+HTTP/1.1        Flow    █████████████████████████ 14,900
                     KrakenD ████████████████████     11,900
 
 Cleartext H1/H1     Flow    ███████████████████████████████ 18,500
                     KrakenD ██████████████████████          13,200
 
-HTTP/2 end-to-end   Flow    ██████████████████████████████████ 20,000
+HTTP/2 end-to-end   Flow    ██████████████████████████████████████████ 24,500
 (TLS)               KrakenD Not supported
 
-TLS+HTTP/2→H1.1     Flow    █████████████████████████████ 17,000
+TLS+HTTP/2→H1.1     Flow    ███████████████████████████████ 18,000
                     KrakenD ██████████████████             10,600
 
-HTTP/2 end-to-end   Flow    ████████████████████████████████████████████████ 28,000
+HTTP/2 end-to-end   Flow    ██████████████████████████████████████████████████████ 32,000
 (cleartext, h2c)    KrakenD Not supported
 
-h2c-client→H1.1     Flow    ███████████████████████████████████████ 22,700
+h2c-client→H1.1     Flow    █████████████████████████████████████████ 24,000
                     KrakenD ██████████████████                    10,800
 ```
 
 Three things to read from this table:
 
-- **On like-for-like HTTP/1.1, Flow leads both configurations** — 1.20× with TLS, 1.40×
+- **On like-for-like HTTP/1.1, Flow leads both configurations** — 1.25× with TLS, 1.40×
   without.
-- **On the two apples-to-apples HTTP/2-on-the-client-hop comparisons** — Flow leads 1.60× with
-  TLS, 1.98× cleartext. Both are genuine like-for-like: both products terminate HTTP/2 at the
+- **On the two apples-to-apples HTTP/2-on-the-client-hop comparisons** — Flow leads 1.70× with
+  TLS, 2.22× cleartext. Both are genuine like-for-like: both products terminate HTTP/2 at the
   gateway and speak HTTP/1.1 to the backend.
-- Flow's two end-to-end HTTP/2 rows (20,000 and 28,000) have no KrakenD equivalent at all:
+- Flow's two end-to-end HTTP/2 rows (24,500 and 32,000) have no KrakenD equivalent at all:
   KrakenD CE cannot speak HTTP/2 to a backend, so those numbers describe what Flow alone is
   capable of, not a ratio.
 
 Each product's **best** configuration is different: Flow's is cleartext HTTP/2 end-to-end
-(28,000); KrakenD's is cleartext HTTP/1.1 (13,200), since HTTP/2 isn't available to KrakenD's
+(32,000); KrakenD's is cleartext HTTP/1.1 (13,200), since HTTP/2 isn't available to KrakenD's
 backend hop at all.
 
 ## Latency
@@ -146,18 +146,18 @@ sweep is used where the exact ceiling rate wasn't itself a tested point.
 
 | Configuration | Product | Min | Mean | p50 | p90 | p95 | p99 | Max |
 |---|---|---|---|---|---|---|---|---|
-| TLS + HTTP/1.1 (Flow 14,300 / KrakenD 11,900) | **Flow** | **446 µs** | **5.90 ms** | **4.93 ms** | **10.94 ms** | **12.41 ms** | **15.48 ms** | **188.9 ms** |
-| TLS + HTTP/1.1 (Flow 14,300 / KrakenD 11,900) | KrakenD | 448 µs | 12.53 ms | 10.95 ms | 21.44 ms | 24.60 ms | 31.86 ms | 432.2 ms |
+| TLS + HTTP/1.1 (Flow 14,900 / KrakenD 11,900) | **Flow** | **446 µs** | **5.90 ms** | **4.93 ms** | **10.94 ms** | **12.41 ms** | **15.48 ms** | **188.9 ms** |
+| TLS + HTTP/1.1 (Flow 14,900 / KrakenD 11,900) | KrakenD | 448 µs | 12.53 ms | 10.95 ms | 21.44 ms | 24.60 ms | 31.86 ms | 432.2 ms |
 | Cleartext H1/H1 (Flow 18,500 / KrakenD 13,200) | **Flow** | 433 µs | 6.91 ms | 6.83 ms | **10.10 ms** | **11.10 ms** | **13.41 ms** | **31.3 ms** |
 | Cleartext H1/H1 (Flow 18,500 / KrakenD 13,200) | KrakenD | **283 µs** | **5.74 ms** | **4.40 ms** | 12.74 ms | 15.62 ms | 20.22 ms | 50.5 ms |
-| TLS-H2 (client) → H1 (backend) (Flow 17,000 / KrakenD 10,600) | **Flow** | **620 µs** | **6.00 ms** | **5.50 ms** | **9.40 ms** | **10.86 ms** | **14.16 ms** | **92.4 ms** |
-| TLS-H2 (client) → H1 (backend) (Flow 17,000 / KrakenD 10,600) | KrakenD | 864 µs | 13.76 ms | 13.11 ms | 22.26 ms | 25.29 ms | 29.79 ms | 345.4 ms |
-| h2c (client) → H1 (backend) (Flow 22,700 / KrakenD 10,800) | **Flow** | **447 µs** | **7.16 ms** | **6.87 ms** | **11.34 ms** | **12.32 ms** | **14.05 ms** | **30.9 ms** |
-| h2c (client) → H1 (backend) (Flow 22,700 / KrakenD 10,800) | KrakenD | 761 µs | 13.74 ms | 13.14 ms | 22.05 ms | 24.89 ms | 29.38 ms | 66.4 ms |
+| TLS-H2 (client) → H1 (backend) (Flow 18,000 / KrakenD 10,600) | **Flow** | **620 µs** | **6.00 ms** | **5.50 ms** | **9.40 ms** | **10.86 ms** | **14.16 ms** | **92.4 ms** |
+| TLS-H2 (client) → H1 (backend) (Flow 18,000 / KrakenD 10,600) | KrakenD | 864 µs | 13.76 ms | 13.11 ms | 22.26 ms | 25.29 ms | 29.79 ms | 345.4 ms |
+| h2c (client) → H1 (backend) (Flow 24,000 / KrakenD 10,800) | **Flow** | **447 µs** | **7.16 ms** | **6.87 ms** | **11.34 ms** | **12.32 ms** | **14.05 ms** | **30.9 ms** |
+| h2c (client) → H1 (backend) (Flow 24,000 / KrakenD 10,800) | KrakenD | 761 µs | 13.74 ms | 13.14 ms | 22.05 ms | 24.89 ms | 29.38 ms | 66.4 ms |
 
 On three of the four rows, Flow's tail (p95/p99/max) stays well tighter than KrakenD's even
 though Flow is absorbing a higher rate — clearest on the two HTTP/2 rows, where Flow's p99 is
-under half of KrakenD's at 46–65% higher throughput. Cleartext HTTP/1.1 is the exception:
+under half of KrakenD's at 70–120% higher throughput. Cleartext HTTP/1.1 is the exception:
 KrakenD actually runs faster at min/mean/p50 there (it's absorbing a lower rate at a lower
 ceiling), but the gap flips at the tail — Flow's p90/p95/p99/max are all lower despite the
 higher load.
@@ -165,16 +165,16 @@ higher load.
 ```text
 p99 latency at each product's own ceiling (ms)
 
-TLS+HTTP/1.1    Flow    14,300 rps ███████████████████                      15.48 ms
+TLS+HTTP/1.1    Flow    14,900 rps ███████████████████                      15.48 ms
                 KrakenD 11,900 rps ████████████████████████████████████████ 31.86 ms
 
 Cleartext H1/H1 Flow    18,500 rps █████████████████                        13.41 ms
                 KrakenD 13,200 rps █████████████████████████                20.22 ms
 
-TLS-H2 → H1     Flow    17,000 rps ██████████████████                       14.16 ms
+TLS-H2 → H1     Flow    18,000 rps ██████████████████                       14.16 ms
                 KrakenD 10,600 rps ███████████████████████████████████████  29.79 ms
 
-h2c → H1        Flow    22,700 rps █████████████████                        14.05 ms
+h2c → H1        Flow    24,000 rps █████████████████                        14.05 ms
                 KrakenD 10,800 rps ███████████████████████████████████████  29.38 ms
 ```
 
@@ -265,10 +265,10 @@ was accounted for. KrakenD is written in Go, not the Lua-on-nginx stack that hit
 issue, so the same mechanism may not apply — but a different mechanism isn't the same as a
 confirmed-safe result.
 
-All **six** of Flow's own configurations in this document (TLS-H1 at 14,300 req/s, TLS+HTTP/2
-client + TLS+HTTP/1.1 backend at 17,000 req/s, TLS-H2 end-to-end at 20,000 req/s, cleartext
-H1/H1 at 18,500 req/s, h2c-client + HTTP/1.1-backend at 22,700 req/s, and h2c end-to-end at
-28,000 req/s) now have 5-minute-or-longer sustained confirmation, and matched their 60-second
+All **six** of Flow's own configurations in this document (TLS-H1 at 14,900 req/s, TLS+HTTP/2
+client + TLS+HTTP/1.1 backend at 18,000 req/s, TLS-H2 end-to-end at 24,500 req/s, cleartext
+H1/H1 at 18,500 req/s, h2c-client + HTTP/1.1-backend at 24,000 req/s, and h2c end-to-end at
+32,000 req/s) now have 5-minute-or-longer sustained confirmation, and matched their 60-second
 numbers closely — which is reassuring for Flow's figures specifically, but doesn't say anything
 about KrakenD's untested configurations. Treat every KrakenD ceiling and ratio on this page as
 provisional pending a sustained-run pass.
