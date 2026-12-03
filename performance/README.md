@@ -28,14 +28,14 @@ encryption. All rows below come from **the same test methodology, the same hardw
 backend** — the only variable changed between rows is protocol/encryption, so they are directly
 comparable to each other.
 
-| Configuration | Sustained | Wall | Mean latency @ knee |
-|---|---|---|---|
-| TLS + HTTP/1.1 (both hops, encrypted, no multiplexing) | ~14,900 req/s | ~15,000 | 5.90 ms |
-| TLS + HTTP/2 (client) + TLS + HTTP/1.1 (backend) | ~18,000 req/s | ~18,200 | 6.00 ms |
-| TLS + HTTP/2 (both hops, encrypted, multiplexed) | ~24,500 req/s | ~24,600 | 6.73 ms |
-| Cleartext HTTP/1.1 (both hops, no encryption, no multiplexing) | ~18,500 req/s | ~18,600 | 6.91 ms |
-| Cleartext HTTP/2 (client) + HTTP/1.1 (backend) | ~24,000 req/s | ~24,000 | 7.16 ms |
-| **Cleartext HTTP/2 — h2c** (both hops, no encryption, multiplexed) | **~32,000 req/s** | ~32,500 | 6.66 ms |
+| Configuration | Sustained (req/s) | Per minute | Per hour | Wall | Mean latency @ knee |
+|---|---|---|---|---|---|
+| TLS + HTTP/1.1 (both hops, encrypted, no multiplexing) | ~14,900 | ~894K | ~53.6M | ~15,000 | 5.90 ms |
+| TLS + HTTP/2 (client) + TLS + HTTP/1.1 (backend) | ~18,000 | ~1.08M | ~64.8M | ~18,200 | 6.00 ms |
+| TLS + HTTP/2 (both hops, encrypted, multiplexed) | ~24,500 | ~1.47M | ~88.2M | ~24,600 | 6.73 ms |
+| Cleartext HTTP/1.1 (both hops, no encryption, no multiplexing) | ~18,500 | ~1.11M | ~66.6M | ~18,600 | 6.91 ms |
+| Cleartext HTTP/2 (client) + HTTP/1.1 (backend) | ~24,000 | ~1.44M | ~86.4M | ~24,000 | 7.16 ms |
+| **Cleartext HTTP/2 — h2c** (both hops, no encryption, multiplexed) | **~32,000** | **~1.92M** | **~115.2M** | ~32,500 | 6.66 ms |
 
 ```text
 Sustained throughput (req/s, 2 vCPU)
