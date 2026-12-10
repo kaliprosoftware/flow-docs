@@ -1,7 +1,5 @@
 # File-log
 
-> **Preview:** shipped and usable, may change before it is final. See [Roadmap](../roadmap.md#observability).
-
 Writes one JSON line per request to a file, stdout, or stderr — status, timing, bytes
 transferred, and (optionally) specific request headers or query parameters you name. This is
 Flow's per-request access log, separate from the application log (Flow's own startup, warning
@@ -300,6 +298,8 @@ rather than skipping capture-all for it — tracked by
 Named capture (`captures`) and capture-all can both be enabled on the same filter — named
 capture for the things you always want under a short, stable key; capture-all for everything
 else.
+
+> **Planned:** masking secrets and personal data in captured values. See [Roadmap](../roadmap.md#observability).
 
 ## Reliability
 

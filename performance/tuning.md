@@ -54,8 +54,8 @@ it.**
 ### Lever 2 — add cores, then add instances
 
 Flow scales **close to linearly with CPU cores**. Both cores saturated evenly in testing, so
-doubling from 2 to 4 vCPU should roughly double throughput (a 4-vCPU run to confirm this is in
-progress — treat linear scaling as the expectation, not a measured result yet). Set
+going from 2 to 4 vCPU gave ~1.95× the throughput in testing
+([measured](README.md#runs-on-2-cpu-cores--and-scales)). Set
 `threads-per-service` to your core count:
 
 ```kdl

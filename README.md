@@ -19,52 +19,6 @@ See the [Roadmap](roadmap.md) for more details.
 
 > **Pre-release software.** Flow is under active development, so configuration and behavior may change between builds. Once it does, changes that break existing configurations will be called out explicitly.
 
-## Why Flow
-
-Flow Gateway is 
-### 1. Unified across legacy and modern needs
-   - API, LLM, MCP, Agents
-
-Most platforms end up running a pile of separate products to carry traffic: an API gateway for REST services, a different gateway in front of LLM calls, MCP calls and agent calls.  Flow is one unified product.
-
-### 2. Native AI Features and Native Modern API foundations
-   - Smart Routing, Smart Semantic Cache, Universal API for LLM, Prompt Management, Load Balacing & Failover, Context & Memory Management, FinOps & Token Budget, Guardrails & Content Safety
-   - Identity, Access Controls, Threat Protection, Redaction & Data Loss Prevention, Governance, Observability, Audit Trials, Secret Vault, Data Residency
-
-Native AI features and modern API foundations are critical drivers rapidly evolving integration landscape. Flow is feature rich with native features for both AI and API world.
-
-### 3. Agentic Load Profile Ready
-   - Fast and cheap to run
-   - More work per CPU/MB
-   - Fewer machines for the similar traffic profile than competitors
-   - High throughput, Llow latency
-   - No Virtual machine - direct native binary
-   - No garbage collection pause slow downs
-   - Scales either direction
-
-Agentic traffic has already surpassed human traffic on the internet. With shifting patterns and Tsunami of traffic that can arrive from agents, every API and AI Gateway should be built for extreme traffic profile with the least amount of overhead both in terms of compute and runtime overhead. Flow is purpose built for agentic load. A big multi-core box or a small cold-starting container, FLow works any deployment pattern.
-
-### 4. Unified AI Discovery
-   - Agents Registry
-   - MCP Registry 
-   - Skills Registry
-   - Model Catalogue
-
-MCP registry to track tool servers, an agent registry for agent-to-agent traffic, a skills registry for what those agents are allowed to do and yet another catalogue to know which models anyone is even allowed to use. Each one is its own config format, its own auth model, its own blind spot at the seams.
-
-### 5. Secure by Construction
-   - Secure Foundations
-   - Industry Standard security
-
-Flow is built in Rust. Rust's bring significant safety by default. With industry standard application security policies for both AI and API traffic Flow has robust foundations.
-
-### 6. Easy Governance
-   - Governed from one file
-
-Every access decision reviewable, versionable, auditable in one place
-
-#### The bet: Flow Gateway
-
 ## What Flow does
 
 <details open>

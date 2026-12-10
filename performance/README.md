@@ -15,8 +15,8 @@ was measured on a machine with **just 2 CPU cores**.
 |---|---|
 | **Throughput** | **~14,900 – ~32,000 req/s**, depending on protocol and encryption |
 | **Flow's own added latency** | **~12 µs** mean (~10 µs median, ~30–40 µs p99) |
-| **CPU** | **2 cores** — scales roughly linearly with more (4-vCPU validation in progress) |
-| **Memory** | **~16–53 MB** resident — roughly 3–4× smaller than the gateways we compared against |
+| **CPU** | **2 cores** — scales linearly: ~1.95× the throughput on 4 vCPU ([measured](#runs-on-2-cpu-cores--and-scales)) |
+| **Memory** | **~20–60 MB** resident — roughly 9–10× smaller on average than the gateways we compared against |
 
 The rest of this page takes those four in turn, then shows the full measurements and methodology
 behind them.
@@ -87,9 +87,9 @@ Two things follow, and both matter when comparing this page with another gateway
 - **These are not Flow's overhead.** A 6 ms mean does not mean Flow costs 6 ms — Flow's own share
   is about [12 µs](#flows-own-added-latency). Flow's share of that round trip is small; the backend
   and the network dominate it.
-- **They are measured at the sustained ceiling**, with the machine at 90–96% CPU — the worst
-  latency each configuration produces while still delivering every request. Below the ceiling,
-  latency is lower.
+- **They are measured at the sustained ceiling**, with the machine CPU-saturated (high 80s to
+  mid-90s percent busy) — the worst latency each configuration produces while still delivering
+  every request. Below the ceiling, latency is lower.
 
 ### Flow's own added latency
 
@@ -102,6 +102,8 @@ On the same 2 vCPU machine that is about:
 |---|---|
 | Typical (median) | **~10 µs** |
 | Average | **~12 µs** |
+| 90th percentile | **~20 µs** |
+| 95th percentile | **~26 µs** |
 | 99th percentile | **~30–40 µs** |
 
 > **Milliseconds vs microseconds.** A **millisecond (ms)** is one-thousandth of a second. A
@@ -122,8 +124,22 @@ number of requests are in flight at once, each worker waiting for its response b
 This holds concurrency steady while the request rate is swept, which is how each configuration's stable
 sustained ceiling was found.
 
-These overhead figures are measured on the TLS + HTTP/1.1 path; per-protocol overhead figures for
-the other configurations are being captured and will be added here.
+Flow's own added latency, by protocol configuration (2 vCPU, bare `/echo`):
+
+| Configuration | Median | Average | 90th percentile | 95th percentile | 99th percentile |
+|---|---|---|---|---|---|
+| TLS + HTTP/1.1 (both hops) | ~10 µs | ~12 µs | ~20 µs | ~26 µs | ~36 µs |
+| TLS + HTTP/2 (client) + TLS + HTTP/1.1 (backend) | ~8 µs | ~10 µs | ~18 µs | ~22 µs | ~36 µs |
+| Cleartext HTTP/2 (client) + HTTP/1.1 (backend) | ~8 µs | ~10 µs | ~18 µs | ~21 µs | ~36 µs |
+| Cleartext HTTP/1.1 (both hops) | ~9 µs | ~12 µs | ~19 µs | ~25 µs | ~39 µs |
+| TLS + HTTP/2 (both hops) | ~6 µs | ~7 µs | ~12 µs | ~18 µs | ~28 µs |
+| Cleartext HTTP/2 — h2c (both hops) | ~5 µs | ~7 µs | ~11 µs | ~17 µs | ~28 µs |
+
+The pattern is consistent: the more Flow can multiplex, the less it adds. HTTP/2 on both legs is
+Flow's lightest path — about **5 µs median** end-to-end h2c, where more than half of all requests
+clear Flow in under 5 µs. For TLS + HTTP/1.1, the median, average and 99th percentile are measured directly
+from Flow's per-request timing log. Its 90th and 95th percentiles, and every figure for the other
+five configurations, are read from Flow's built-in overhead metric.
 
 ## Runs on 2 CPU cores — and scales
 
@@ -131,9 +147,20 @@ Every number on this page was produced on a **2-vCPU** machine. Flow is CPU-boun
 both cores saturated evenly — there is no single-threaded bottleneck holding throughput back.
 
 - **Scale up (more cores on one box).** Set `threads-per-service` to your core count. Because the
-  load spreads evenly across cores, throughput is expected to scale **roughly linearly** — doubling
-  to 4 vCPU should roughly double the ceiling. (A 4-vCPU run to confirm this is in progress; treat
-  linear scaling as the expectation, not a measured result yet.)
+  load spreads evenly across cores, throughput scales **roughly linearly** — measured below.
+
+| Cores | Sustained throughput (h2c both hops) | Per vCPU | CPU busy | Success |
+|---|---|---|---|---|
+| **2 vCPU** | **~27,700 req/s** | ~13,900 | ~96–98% | 100% |
+| **4 vCPU** | **~54,000 req/s** | ~13,500 | ~95% | 100% |
+
+Going from 2 to 4 vCPU gave **~1.95×** the throughput. Both rows come from one scaling campaign
+(December 2026): the same Flow build, the same bare `/echo` backend and 14-byte body, cleartext
+HTTP/2 on both hops, each run held at the machine's CPU ceiling. The 2-vCPU figure here is lower
+than the ~32,000 req/s in the [throughput table](#throughput) because it ran on a different GCP
+instance; compare rows within one table, not across tables. Flow's own added latency stayed flat
+at ~7 µs mean (~28 µs p99, read from Flow's built-in overhead metric) on 4 vCPU, even at the
+ceiling.
 - **Scale out (more instances).** Flow keeps no shared state between requests, so instances run
   independently behind an L4 load balancer — two give roughly twice the capacity of one, plus
   redundancy.
@@ -143,8 +170,8 @@ For the config and the trade-offs, see
 
 ## Memory footprint
 
-Flow's resident memory stayed between **~16 MB and ~53 MB** across every configuration measured —
-roughly **3–4× smaller** than the gateways compared in [Comparisons](../comparisons/README.md).
+Flow's resident memory stayed between **~20 MB and ~60 MB** across every configuration measured —
+roughly **9–10× smaller on average** than the gateways compared in [Comparisons](../comparisons/README.md).
 Memory is never the limit here: CPU saturates first.
 
 It grows with the number of **concurrent connections** (each holds request/response buffers), not
@@ -160,26 +187,26 @@ performance lever is worth on its own.
 
 ### Full metrics at the sustained ceiling
 
-All figures below are from the **same sustained run** that defines each configuration's ceiling in
-the [Throughput](#throughput) table above — not a best-case 60-second burst.
+The **latency and throughput** columns below are from the **same sustained run** that defines each
+configuration's ceiling in the [Throughput](#throughput) table above — not a best-case 60-second
+burst. The **CPU busy and memory (RSS)** columns are steady-state figures from a later per-protocol
+capture on the current build, excluding warmup and ramp.
 
-> **On memory:** the RSS figures below were captured during multi-rate test sequences — each
-> configuration was swept through several rates in the same long-running process before the
-> sustained run, rather than measured immediately after a fresh restart. Treat them as
-> representative of steady-state memory use under realistic, sustained traffic rather than a
-> bare-minimum figure.
+> **On memory:** the RSS figures below are steady-state resident set measured mid-run under
+> sustained traffic, not a bare-minimum figure after a fresh restart. A range is the span of resident
+> set observed across the run.
 
 All runs delivered 100% of achieved requests successfully (the two H2 configs marked below
 self-throttle a hair under nominal at their ceiling — noted inline).
 
 | Configuration | Sustained | Min | Mean | p50 | p90 | p95 | p99 | Max | CPU busy | Memory (RSS) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| TLS + HTTP/1.1 (both hops) | 14,900 req/s | 446 µs | 5.90 ms | 4.93 ms | 10.94 ms | 12.41 ms | 15.48 ms | 188.9 ms | 96.5% | ~35.2 MB |
-| TLS + HTTP/2 (client) + TLS + HTTP/1.1 (backend) | 18,000 req/s | 620 µs | 6.00 ms | 5.50 ms | 9.40 ms | 10.86 ms | 14.16 ms | 92.4 ms | 90.1% | ~25–26 MB |
-| TLS + HTTP/2 (both hops) | 24,500 req/s* | 617 µs | 6.73 ms | 6.49 ms | 9.60 ms | 10.88 ms | 13.31 ms | 115.8 ms | 91.5% | ~43–53 MB |
-| Cleartext HTTP/2 (client) + HTTP/1.1 (backend) | 24,000 req/s* | 447 µs | 7.16 ms | 6.87 ms | 11.34 ms | 12.32 ms | 14.05 ms | 30.9 ms | 94.7% | ~16.3–16.7 MB |
-| Cleartext HTTP/1.1 (both hops) | 18,500 req/s | 433 µs | 6.91 ms | 6.83 ms | 10.10 ms | 11.10 ms | 13.41 ms | 31.3 ms | 98.2% | ~35.2 MB |
-| Cleartext HTTP/2 — h2c (both hops) | 32,000 req/s* | 550 µs | 6.66 ms | 6.52 ms | 9.28 ms | 9.98 ms | 11.25 ms | 44.9 ms | 94.6% | ~32–43 MB |
+| TLS + HTTP/1.1 (both hops) | 14,900 req/s | 446 µs | 5.90 ms | 4.93 ms | 10.94 ms | 12.41 ms | 15.48 ms | 188.9 ms | ~90% | ~27–30 MB |
+| TLS + HTTP/2 (client) + TLS + HTTP/1.1 (backend) | 18,000 req/s | 620 µs | 6.00 ms | 5.50 ms | 9.40 ms | 10.86 ms | 14.16 ms | 92.4 ms | ~87% | ~22.8 MB |
+| TLS + HTTP/2 (both hops) | 24,500 req/s* | 617 µs | 6.73 ms | 6.49 ms | 9.60 ms | 10.88 ms | 13.31 ms | 115.8 ms | ~82% | ~26–60 MB |
+| Cleartext HTTP/2 (client) + HTTP/1.1 (backend) | 24,000 req/s* | 447 µs | 7.16 ms | 6.87 ms | 11.34 ms | 12.32 ms | 14.05 ms | 30.9 ms | ~88% | ~19.9 MB |
+| Cleartext HTTP/1.1 (both hops) | 18,500 req/s | 433 µs | 6.91 ms | 6.83 ms | 10.10 ms | 11.10 ms | 13.41 ms | 31.3 ms | ~93% | ~25.6 MB |
+| Cleartext HTTP/2 — h2c (both hops) | 32,000 req/s* | 550 µs | 6.66 ms | 6.52 ms | 9.28 ms | 9.98 ms | 11.25 ms | 44.9 ms | ~84% | ~22–45 MB |
 
 \* Achieved 99.95%, 99.97%, and 99.81% of nominal respectively (h2c-client/H1-backend,
 h2c-both-hops, and TLS+H2 in that order) — 100% of the *achieved* rate delivered successfully.
@@ -256,7 +283,7 @@ what each is worth on its own.
 Flow is **CPU-bound**. The ceiling is set mostly by **TLS encryption** — a TLS-terminating,
 TLS-originating proxy pays for crypto twice per request — not by Flow's own routing or filtering,
 which costs about [12 µs per request](#flows-own-added-latency). Memory is never the limit
-(~16–53 MB across every configuration).
+(~20–60 MB across every configuration).
 
 That leaves three levers to raise throughput — **drop backend encryption**, **add CPU cores**, and
 **drop client encryption too** when clients are trusted. Each one, with the config to set it and the

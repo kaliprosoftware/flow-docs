@@ -113,8 +113,6 @@ system {
 | `high-watermark` | 0.9 | Fraction (over 0, at most 1) of `queue-capacity` at or above which `errors-only` sampling is forced, independent of whether the circuit is open — see [file-log](../policies/file-log.md#adaptive-sampling). |
 | `capacity-warning-threshold` | 0.8 | Fraction (over 0, at most 1) of `queue-capacity` at or above which a `WARN` is logged — purely observational, never changes sampling — see [file-log](../policies/file-log.md#capacity-warnings). |
 
-> **Preview:** `file-log`. See [file-log](../policies/file-log.md) and [Roadmap](../roadmap.md#observability).
-
 ### Real client IP
 
 By default Flow uses the raw TCP peer address as the client IP for all IP-based policies

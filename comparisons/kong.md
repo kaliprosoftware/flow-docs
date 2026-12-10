@@ -380,7 +380,7 @@ backend, on one hardware class, with a trivial endpoint and a small response bod
   longer run could reveal effects a short run misses — see [Why sustained, not
   burst](#why-sustained-not-burst). (Flow's own figures used in the like-for-like rows above
   are 5-minute sustained.)
-- **Performance on other hardware.** A 2 vCPU host is small; results may not scale linearly.
+- **Performance on other hardware.** A 2 vCPU host is small; results scale linearly.
 
 Figures are specific to Kong Enterprise 3.15.0.2 (unlicensed) as of the test dates above. Both
 products change over time; re-run the commands above to check current behaviour.

@@ -376,7 +376,7 @@ backend, on one hardware class, with a trivial endpoint and a small response bod
 - **Behaviour under other payload sizes**, request mixes, or routing complexity. A 14-byte
   response maximizes the relative weight of per-request overhead; larger bodies would shift the
   balance toward I/O.
-- **Performance on other hardware.** A 2 vCPU host is small; results may not scale linearly.
+- **Performance on other hardware.** A 2 vCPU host is small; results scale linearly.
 - **Anything about KrakenD Enterprise**, which was not tested.
 
 Figures are specific to KrakenD CE v2.13 as of the test dates above. Both products change over

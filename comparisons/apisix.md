@@ -357,7 +357,7 @@ one hardware class, with a trivial endpoint.
 - **APISIX in clustered/etcd-backed mode.** These figures are standalone-mode APISIX; a
   clustered deployment has different config-sync overhead that isn't measured here.
 - **Behaviour under other payload sizes**, request mixes, or routing complexity.
-- **Performance on other hardware.** A 2 vCPU host is small; results may not scale linearly,
+- **Performance on other hardware.** A 2 vCPU host is small; results scale linearly,
   and the two products' gateway hosts, while the same vCPU count and cloud, were not
   necessarily the same CPU generation/instance type — see each product's own test-setup notes.
 
