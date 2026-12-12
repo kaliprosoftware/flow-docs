@@ -82,6 +82,10 @@
 
 ### Fixes
 
+#### Configuration
+
+- **Configuration errors no longer show the values in your file.** The lines printed with an error have quoted values and comments replaced with `*`; `kind` and `name` stay readable and line numbers are unchanged. The full configuration is also no longer written to the log at `debug` level.
+
 #### Policies
 
 - **Wrong-phase filter error now names the correct phase.** Placing a policy in a block it does not support (e.g. `token-auth` in `upstream-response`) now produces `"filter 'token-auth' is not valid in upstream-response — place it in request-filters"` instead of the misleading `"Unknown upstream response filter: 'token-auth'"`.
