@@ -11,9 +11,8 @@ identical hardware with an identical workload.
 - Kong was tested unlicensed (free-tier feature set); a licensed deployment with plugins
   enabled was not measured.
 - **Every Kong figure below is from a 60-second run, not a sustained one — see [Why sustained,
-  not burst](#why-sustained-not-burst).** This page's [APISIX comparison](apisix.md) found that
-  60-second figures overstated one nginx-based gateway's real ceiling by over 50%; Kong runs on
-  the same nginx foundation and has not yet had a sustained-run pass. Flow's own cleartext
+  not burst](#why-sustained-not-burst).** Kong has not yet had a
+  sustained-run pass. Flow's own cleartext
   HTTP/1.1 figure, by contrast, *has* been confirmed with a 5-minute sustained sweep (18,500
   req/s, up from an earlier 60-second-only figure of 17,000) — so this comparison is currently
   a validated Flow number against a provisional Kong one. Treat the cleartext-H1.1 ratio as
@@ -261,18 +260,13 @@ only the gateway process was swapped.
 
 **Every Kong figure in this document is a 60-second run — none of Kong's numbers have been
 confirmed with a multi-minute sustained run.** (Flow's own cleartext HTTP/1.1 figure, by
-contrast, has been — see the TL;DR.) This matters concretely, not just in principle:
-this page's own [APISIX comparison](apisix.md) found that a 60-second burst can overstate a
-real ceiling by more than 50% for an nginx/OpenResty-based gateway — APISIX's cleartext
-HTTP/1.1 figure moved from 10.7k (60-second) to 16.5k (5-minute sustained) once the correction
-was made, because per-worker LuaJIT/GC pressure that a short run doesn't have time to build up
-became visible under sustained load. Kong runs on the same nginx worker-process foundation and
-has not yet had an equivalent sustained-run pass.
+contrast, has been — see the TL;DR.) Run length and load-generator
+sizing both affect a measured ceiling: see the [APISIX test setup](apisix.md#test-setup).
 
 **Practical implication**: treat every Kong ceiling, ratio, and latency figure on this page as
 provisional. The direction of any correction is unknown — it could move up, down, or stay flat
-— but given the mechanism above, "unknown" is a materially different claim than "confirmed,"
-and this page should not be read as a final word on Kong's sustained-load ceiling until that
+— and "unknown" is a materially different claim than "confirmed",
+so this page should not be read as a final word on Kong's sustained-load ceiling until that
 testing is done.
 
 ## How to reproduce

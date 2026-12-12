@@ -258,12 +258,8 @@ used for every KrakenD figure in this document.
 ## Why sustained, not burst
 
 **Every KrakenD ceiling in this document comes from a 60-second run — none has been confirmed
-with a multi-minute sustained run.** This isn't a purely theoretical concern: this page's own
-[APISIX comparison](apisix.md) found that a 60-second burst overstated one gateway's real
-ceiling by more than 50% once GC and connection-pool pressure that only builds up over minutes
-was accounted for. KrakenD is written in Go, not the Lua-on-nginx stack that hit that specific
-issue, so the same mechanism may not apply — but a different mechanism isn't the same as a
-confirmed-safe result.
+with a multi-minute sustained run.** Run length and load-generator
+sizing both affect a measured ceiling: see the [APISIX test setup](apisix.md#test-setup).
 
 All **six** of Flow's own configurations in this document (TLS-H1 at 14,900 req/s, TLS+HTTP/2
 client + TLS+HTTP/1.1 backend at 18,000 req/s, TLS-H2 end-to-end at 24,500 req/s, cleartext
