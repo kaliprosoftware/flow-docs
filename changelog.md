@@ -82,6 +82,10 @@
 
 ### Fixes
 
+#### Operations
+
+- **The shutdown timeout is now configurable and defaults to 25 seconds** (previously fixed at 5 minutes). Set `system { shutdown-timeout-secs N }`. Requests and streams still running after that are cut, including on the old process during an upgrade; raise the value if yours run longer.
+
 #### Configuration
 
 - **Configuration errors no longer show the values in your file.** The lines printed with an error have quoted values and comments replaced with `*`; `kind` and `name` stay readable and line numbers are unchanged. The full configuration is also no longer written to the log at `debug` level.

@@ -73,20 +73,28 @@ Flow reacts to three signals:
 
 | Signal | Behavior |
 |---|---|
-| `SIGTERM` | Graceful stop. Flow stops accepting new connections immediately, then waits out a **5-minute grace period** before exiting, even if no requests are in flight. |
+| `SIGTERM` | Graceful stop. Flow stops accepting new connections immediately, then waits for the **shutdown timeout** (25 seconds by default) so running requests can finish, then exits. It waits the whole time even if no requests are in flight. |
 | `SIGINT` (Ctrl-C) | Fast stop. Flow exits without draining. |
 | `SIGQUIT` | Hands the listening sockets to a new process during an upgrade. See below. |
 
-The 5-minute grace period is fixed today. If you run Flow under an orchestrator that sends `SIGTERM` and then `SIGKILL` after a shorter delay (Kubernetes waits 30 seconds by default), raise that delay, for example with `terminationGracePeriodSeconds: 300`, or requests still in flight are cut when the process is killed.
+Set the timeout in the [`system` block](../configuration/system.md):
 
-> **Planned:** a configurable shutdown timeout that exits as soon as connections drain. See [Roadmap](../roadmap.md#operations).
+```kdl
+system {
+    shutdown-timeout-secs 25
+}
+```
+
+Requests and streams (SSE, WebSocket, gRPC) still running when the time is up are cut. If you run Flow under an orchestrator that sends `SIGTERM` and then `SIGKILL` after a delay (Kubernetes waits 30 seconds by default, Docker 10), keep the timeout below that delay, or raise the delay.
+
+> **Planned:** exiting as soon as connections drain. See [Roadmap](../roadmap.md#operations).
 
 ---
 
 ## Zero-downtime upgrades
 
 Flow can hand its listening sockets to a new process without dropping a connection. In-flight
-requests on the old process drain to completion while the new one starts serving immediately.
+requests on the old process have the [shutdown timeout](#stopping-flow) to finish while the new one starts serving immediately.
 
 > Graceful upgrade uses file-descriptor passing over a Unix socket and is **Linux only**.
 

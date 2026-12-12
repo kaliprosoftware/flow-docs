@@ -7,6 +7,7 @@ Process-wide settings.
 ```kdl
 system {
     threads-per-service 2
+    shutdown-timeout-secs 25
     daemonize false
     pid-file "/tmp/flow.pidfile"
     upgrade-socket "/tmp/flow-upgrade.sock"
@@ -40,6 +41,7 @@ system {
 | Setting | Meaning |
 |---|---|
 | `threads-per-service` | Worker threads per service. Set this to your **core count**. Hyperthreading does not help a CPU-bound proxy. |
+| `shutdown-timeout-secs` | How long a graceful stop or upgrade waits for running requests before exiting, in seconds. Default `25`; `0` does not wait. See [Stopping Flow](../operations/README.md#stopping-flow). |
 | `daemonize` | Run in the background. If `true`, `pid-file` **must** be set. |
 | `pid-file` | Absolute path to the PID file used when daemonizing. |
 | `upgrade-socket` | Absolute path to the Unix socket used for zero-downtime upgrades. See [Operations](../operations/README.md). |
