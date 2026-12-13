@@ -13,7 +13,7 @@ than Flow uses.
 The CPU goes mostly to **encryption**. A proxy that terminates TLS from the client and
 originates TLS to the backend pays that cost **twice per request** — once to decrypt what the
 client sent, once to re-encrypt it for the backend. That double cost, not Flow's routing or
-filtering, is what sets the ceiling. Flow's own logic takes about **12 µs per request** — see
+filtering, is what sets the ceiling. Flow's own logic takes about **7–12 µs per request** on average — see
 [Flow's own added latency](README.md#flows-own-added-latency).
 
 That gives you two levers: **encrypt less**, or **add cores**.

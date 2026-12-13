@@ -14,7 +14,7 @@ was measured on a machine with **just 2 CPU cores**.
 | | Flow, on 2 vCPU |
 |---|---|
 | **Throughput** | **~14,900 – ~32,000 req/s**, depending on protocol and encryption |
-| **Flow's own added latency** | **~12 µs** mean (~10 µs median, ~30–40 µs p99) |
+| **Flow's own added latency** | **~5–10 µs** median (~7–12 µs mean, ~28–39 µs p99), depending on protocol |
 | **CPU** | **2 cores** — scales linearly: ~1.95× the throughput on 4 vCPU ([measured](#runs-on-2-cpu-cores--and-scales)) |
 | **Memory** | **~20–60 MB** resident — roughly 9–10× smaller on average than the gateways we compared against |
 
@@ -85,7 +85,7 @@ where TLS is in use, and **the backend's own service time**.
 Two things follow, and both matter when comparing this page with another gateway's numbers:
 
 - **These are not Flow's overhead.** A 6 ms mean does not mean Flow costs 6 ms — Flow's own share
-  is about [12 µs](#flows-own-added-latency). Flow's share of that round trip is small; the backend
+  is about [7–12 µs](#flows-own-added-latency) on average. Flow's share of that round trip is small; the backend
   and the network dominate it.
 - **They are measured at the sustained ceiling**, with the machine CPU-saturated (high 80s to
   mid-90s percent busy) — the worst latency each configuration produces while still delivering
@@ -96,20 +96,20 @@ Two things follow, and both matter when comparing this page with another gateway
 The numbers in the tables are end-to-end — they include the backend and both network hops. Flow's
 **own** contribution is far smaller: the time a request spends inside Flow, measured as the whole
 round trip minus the backend's service time and minus the time to acquire the upstream connection.
-On the same 2 vCPU machine that is about:
+On the same 2 vCPU machine, across the six protocol setups below, that is about:
 
 | | Flow's own added latency |
 |---|---|
-| Typical (median) | **~10 µs** |
-| Average | **~12 µs** |
-| 90th percentile | **~20 µs** |
-| 95th percentile | **~26 µs** |
-| 99th percentile | **~30–40 µs** |
+| Typical (median) | **~5–10 µs** |
+| Average | **~7–12 µs** |
+| 90th percentile | **~11–20 µs** |
+| 95th percentile | **~17–26 µs** |
+| 99th percentile | **~28–39 µs** |
 
 > **Milliseconds vs microseconds.** A **millisecond (ms)** is one-thousandth of a second. A
 > **microsecond (µs)** is one-thousandth of a *millisecond* — so **1 ms = 1,000 µs**, and
-> **1 second = 1,000,000 µs** (a million). Flow's ~12 µs
-> is about **0.012 ms**, while the end-to-end latencies elsewhere on this page are in the single-digit
+> **1 second = 1,000,000 µs** (a million). Flow's ~10 µs
+> is about **0.01 ms**, while the end-to-end latencies elsewhere on this page are in the single-digit
 > **milliseconds** — roughly a thousand times larger. That is the point: Flow's own cost is a tiny
 > sliver of what the client experiences.
 
@@ -282,7 +282,7 @@ what each is worth on its own.
 
 Flow is **CPU-bound**. The ceiling is set mostly by **TLS encryption** — a TLS-terminating,
 TLS-originating proxy pays for crypto twice per request — not by Flow's own routing or filtering,
-which costs about [12 µs per request](#flows-own-added-latency). Memory is never the limit
+which costs about [7–12 µs per request](#flows-own-added-latency) on average. Memory is never the limit
 (~20–60 MB across every configuration).
 
 That leaves three levers to raise throughput — **drop backend encryption**, **add CPU cores**, and
