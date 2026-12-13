@@ -93,6 +93,8 @@ the filename is fixed. `log-dir` must **already exist** — Flow does not create
 misspelled path cannot quietly become a new empty log directory somewhere you will not look.
 Flow refuses to start if it is missing, is not a directory, or cannot be written to.
 
+At startup, the last line Flow prints to the terminal says which file the log continues in.
+
 An existing `flow-application.log` is appended to, never truncated. Flow does not rotate it;
 use `logrotate` or your platform's equivalent.
 
