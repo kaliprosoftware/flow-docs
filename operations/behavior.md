@@ -135,11 +135,9 @@ Flow passes WebSocket upgrades through. The HTTP/1.1 upgrade handshake (`GET` wi
 
 ## License check
 
-Flow verifies its license file once, at startup, before opening any listener. If the license is missing, invalid, or expired past its grace period, Flow refuses to start and says which check failed. It never starts in a degraded state.
+Flow verifies its license file at startup, before opening any listener. If the license is missing, invalid, or expired past its grace period, Flow refuses to start and says which check failed.
 
-A license that expires while Flow is running is not noticed until the next restart, and Flow keeps serving traffic normally in the meantime. See [Licensing](license.md) for where Flow looks for the file, the grace period, and common problems.
-
-> **Planned:** a continuous license check while running. See [Roadmap](../roadmap.md#operations).
+If a license expires while Flow is running, new requests get `503` and open streams are closed. See [Licensing](license.md#expiration-and-the-grace-period) for the warnings, the grace period and where Flow looks for the file.
 
 ## Configuration changes
 

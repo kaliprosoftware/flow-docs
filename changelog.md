@@ -85,6 +85,7 @@
 #### Operations
 
 - **The shutdown timeout is now configurable and defaults to 25 seconds** (previously fixed at 5 minutes). Set `system { shutdown-timeout-secs N }`. Requests and streams still running after that are cut, including on the old process during an upgrade; raise the value if yours run longer.
+- **An expired license now takes effect while Flow is running.** Warnings start 14 days before expiry; after the grace period, new requests get `503` and open streams are closed. See [Licensing](operations/license.md#expiration-and-the-grace-period).
 
 #### Configuration
 

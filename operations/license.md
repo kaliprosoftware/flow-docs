@@ -72,10 +72,26 @@ configure; it's part of the license itself.
 - **After expiration + grace period, at startup:** Flow refuses to start, same as any other
   invalid license.
 
-Flow checks the license **at startup**. If a license expires *while Flow is already running*,
-Flow keeps serving traffic until the next restart; it does not notice mid-run.
+Flow checks the license at startup and keeps checking while it runs.
 
-> **Planned:** a continuous license check while running. See [Roadmap](../roadmap.md#operations).
+| When | What Flow does |
+|---|---|
+| From 14 days before the expiration date | Runs normally and logs a warning with the time left until expiry, once a day, then hourly in the last 72 hours |
+| Grace period, after the expiration date | Runs normally and logs hourly that the license has expired, with the time until service stops |
+| After the grace period | Answers every new request with `503` (gRPC: `UNAVAILABLE`) and logs an error once a day |
+
+A license with no grace period goes straight from the warnings to the `503`.
+
+The `503` does not mention the license. The application log and the request record's `denied_by`
+field (`license-expired`) give the reason.
+
+Requests and downloads already in progress finish. Server-sent events, WebSocket connections and
+gRPC calls that are open are closed the next time they carry data, so an idle one stays open until
+then.
+
+The expiration date starts at midnight in the local time of the server Flow runs on.
+
+To apply a renewed license, restart Flow or run a [zero-downtime upgrade](README.md).
 
 ## Common problems
 

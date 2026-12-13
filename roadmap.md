@@ -125,4 +125,3 @@ For what changed in each build, see the [Changelog](changelog.md).
 | Reload configuration without replacing the process | Planned | A configuration change needs a restart or an upgrade today. See [Configuration changes](operations/behavior.md#configuration-changes). |
 | TLS certificate rotation without replacing the process | Planned | Listener certificates are read at startup. See [Configuration changes](operations/behavior.md#configuration-changes). |
 | Exit as soon as connections drain on shutdown | Planned | Flow waits the whole shutdown timeout today. See [Operations](operations/README.md#stopping-flow). |
-| Continuous license check while running | Planned | The license is verified at startup today. See [Licensing](operations/license.md). |

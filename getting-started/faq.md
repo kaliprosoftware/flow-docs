@@ -74,7 +74,7 @@ It depends on CPU cores, protocol, encryption, payload size, number of policies 
 Yes. Deploy it as a DaemonSet or a Deployment and expose it with a Service. Upstream connectors accept Kubernetes DNS names such as `orders-svc.default.svc.cluster.local:8080` and refresh the backend pool when the address changes. Discovery is DNS-based, not watch-based. See [DNS Resolution](../configuration/dns.md).
 
 **Does Flow need a license?** 
-Yes. Every instance needs a valid license file, checked at startup. See [Licensing](../operations/license.md) and [How Flow Behaves](../operations/behavior.md#license-check).
+Yes. Every instance needs a valid license file, checked at startup and while Flow runs. See [Licensing](../operations/license.md) and [How Flow Behaves](../operations/behavior.md#license-check).
 
 **How do I see what Flow is doing?** 
 Flow exposes a Prometheus [metrics endpoint](../operations/metrics.md), can add [timing headers](../policies/timing-header.md) to responses, and writes application logs. See [Operations](../operations/README.md#logging).
