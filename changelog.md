@@ -80,6 +80,8 @@
 
 - **[File-log](policies/file-log.md)** — per-request access logging to a file, `stdout`, or `stderr`. Attach `filter kind="file-log" destination="..."` to any service or route; writes one JSON line per request without ever blocking it. `sampling`: `"all"` (default), `"errors-only"`, `"slow-only"` (a duration cutoff), or `"sample-rate"` (roughly 1 in N). Capture specific headers/query parameters by name, or every one of them raw. Reliability: retries, a circuit breaker, and a watchdog that races a second write attempt against one that's hung rather than waiting on it forever. Choose what happens when a destination's queue fills up: drop the newest record (default) or the oldest batch of queued ones. See [File-log](policies/file-log.md).
 
+- **[Application log](operations/logging.md)** — with `output "file"`, the last line printed to the terminal names the file the log continues in.
+
 ### Fixes
 
 #### Operations
