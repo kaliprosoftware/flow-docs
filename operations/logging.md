@@ -61,8 +61,8 @@ about Flow's own state and the state of what it depends on.
 
 | Level | What it tells you |
 |---|---|
-| `error` | Flow will not start, an upstream a route depends on is failing, or Flow hit an internal error |
-| `warn` | Flow is serving, but degraded, falling back, or configured in a way that will surprise someone |
+| `error` | Flow will not start, an upstream a route depends on is failing, the license has expired, or Flow hit an internal error |
+| `warn` | Flow is serving, but degraded, falling back, configured in a way that will surprise someone, or its license is close to expiry or in its grace period |
 | `info` | Lifecycle: started, listening, configuration loaded, license valid, DNS set changed |
 | `debug` | Per-request detail, including every refused request |
 | `trace` | Everything, for narrow investigation |

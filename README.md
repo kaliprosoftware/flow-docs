@@ -92,24 +92,24 @@ Flow already carries LLM, MCP and agent traffic today; the AI-aware control laye
 
 ## Get started
 
-Getting working gateay in 4 simple steps.
+Get a working gateway in 4 steps.
 
-1. Request a Flow Gateway license from <a href="[roadmap.md](https://tally.so/r/A7elXB)">here</a>
+1. Request a Flow Gateway license from <a href="https://flow.kaliprosoftware.com/trial-request.html">here</a>
 2. Create a Gateway config file by reading through [Getting Started](getting-started/README.md) guide.
 > If you are in a rush to start, use a Quick Start from [`examples/quickstart.kdl`](examples/quickstart.kdl) - the simplest working config, routing everything to [httpbin.org](https://httpbin.org/anything). 
 
 > More examples can be found at [Examples](getting-started/examples.md), including TLS, policies, gRPC and more.
 
 3. Start Flow once you have both config and license file
-<p align="center"><img src="images/termcard-start.svg" alt="flow --config-kdl gateway/config/quickstart.kdl --license-file client_license.json" width="100%" /></p>
+<p align="center"><img src="images/termcard-start.svg" alt="flow --config-kdl examples/quickstart.kdl --license-file client_license.json" width="100%" /></p>
 
 ```zsh
-flow --config-kdl gateway/config/quickstart.kdl --license-file client_license.json
+flow --config-kdl examples/quickstart.kdl --license-file client_license.json
 ```
 
 There are other options to pass the license file to flow with out passing the license each time. See [License](operations/license.md) for more details.
 
-4. With flow running its time to Test the endpoint via Flow. Try command below in cmd
+4. With Flow running, test the endpoint through it:
 ```
 curl http://localhost:8080/anything
 ```
