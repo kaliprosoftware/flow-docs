@@ -1,0 +1,54 @@
+// WebSocket and server-sent events — long-lived connections, and the timeouts
+// they need. Both backends are placeholders: replace them with your own.
+//
+// Two settings matter for connections that can stay quiet:
+//   - `downstream-read-timeout "None"` on the route. The default closes an
+//     HTTP/1.1 client that sends nothing for 60 seconds.
+//   - no `read-timeout-secs` on the connector, so a quiet backend is not cut.
+//
+// A stop or upgrade cuts connections still open after the shutdown timeout, so
+// clients should reconnect.
+//
+// Run it (with your backends on ports 3000 and 3001):
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl websocket-and-sse.kdl
+//   curl -N http://localhost:8080/events
+//   (connect a WebSocket client to ws://localhost:8080/ws)
+system {
+    shutdown-timeout-secs 25
+}
+
+services {
+    Realtime {
+        listeners {
+            "0.0.0.0:8080"
+        }
+        routes {
+            route {
+                name "websocket"
+                match {
+                    path-prefix "/ws"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                downstream-read-timeout "None"
+                connectors {
+                    "127.0.0.1:3000"
+                }
+            }
+
+            route {
+                name "events"
+                match {
+                    path-prefix "/events"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                downstream-read-timeout "None"
+                connectors {
+                    "127.0.0.1:3001"
+                }
+            }
+        }
+    }
+}

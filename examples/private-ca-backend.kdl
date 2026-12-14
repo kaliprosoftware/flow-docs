@@ -1,0 +1,33 @@
+// Private certificate authority — TLS to internal services whose certificates
+// your own CA signed.
+//
+// Put your CA certificate in `internal-ca.crt`, and change the address and name
+// to your service's. If all your backends use the same CA, set `ca-file` in the
+// `system` block instead. See docs-public/configuration/connectors.md.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl private-ca-backend.kdl
+//   curl -i http://localhost:8080/
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "internal"
+                match {
+                    path-prefix "/"
+                }
+                allowed-methods "GET" "POST"
+                allowed-protocols "http" "h1"
+                connectors {
+                    // The certificate must be issued for the `tls-sni` name. Only
+                    // this CA is trusted for this backend.
+                    "127.0.0.1:8443" tls-sni="orders.internal" ca-cert-path="./internal-ca.crt"
+                }
+            }
+        }
+    }
+}

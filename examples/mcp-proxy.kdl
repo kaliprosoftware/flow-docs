@@ -1,0 +1,55 @@
+// MCP proxy — put authentication and rate limits in front of an MCP server that
+// uses the Streamable HTTP transport.
+//
+// Point the connector at your server (here port 3000). Needs a shared secret:
+//   openssl rand -hex 32 | tr -d '\n' > jwt.secret
+// Tokens must be signed with it (HS256) and carry `iss`, `aud`, `sub` and `exp`.
+// With an identity provider, use `jwks-uri` instead. Flow checks who calls; it
+// does not look inside MCP messages or control access to individual tools.
+//
+// This listener is plain HTTP: add TLS, as in tls-termination.kdl, before
+// exposing it.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl mcp-proxy.kdl
+//   curl -i http://localhost:8080/mcp -H "Authorization: Bearer $TOKEN" \
+//        -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+//        -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "mcp"
+                match {
+                    path-prefix "/mcp"
+                }
+                allowed-methods "GET" "POST" "DELETE"
+                allowed-protocols "http" "h1"
+                // A client listening on a stream may send nothing for minutes.
+                downstream-read-timeout "None"
+                connectors {
+                    // No read-timeout-secs: a stream can stay quiet for a long time.
+                    "127.0.0.1:3000"
+                }
+                path-control {
+                    request-filters {
+                        filter kind="token-auth" {
+                            issuers {
+                                issuer name="https://issuer.example.com" \
+                                    hmac-secret-path="./jwt.secret" algorithm="HS256" \
+                                    audience="https://api.example.com"
+                            }
+                        }
+                        filter kind="rate-limit" key-from="client-id" \
+                            max-tokens=60 refill-qty=10 refill-interval-ms=1000 \
+                            max-buckets=10000 threads=2
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,74 @@
+// HTTP to HTTPS — one service answers plain HTTP with a permanent redirect, and
+// a second one serves the traffic over TLS.
+//
+// Needs a certificate and key — see examples.md for a one-line command to
+// generate a pair for trying this out.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl http-to-https.kdl
+//   curl -i http://localhost:8080/anything      (308 to https://localhost:8443/anything)
+//   curl -kL http://localhost:8080/anything     (follows the redirect)
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
+services {
+    Redirect {
+        listeners {
+            "0.0.0.0:8080"
+        }
+        routes {
+            route {
+                name "to-https"
+                match {
+                    path-prefix "/"
+                }
+                allowed-methods "GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"
+                allowed-protocols "http" "h1"
+                connectors {
+                    // Never contacted: the redirect answers every request.
+                    "127.0.0.1:1" disabled=true
+                }
+                path-control {
+                    request-filters {
+                        // Use https-port=443, or omit it, in production.
+                        filter kind="redirect" status=308 upgrade-to-https=true https-port=8443
+                    }
+                }
+            }
+        }
+    }
+
+    Secure {
+        listeners {
+            "0.0.0.0:8443" cert-path="./cert.pem" key-path="./key.pem" offer-h2=true
+        }
+        routes {
+            route {
+                name "anything"
+                match {
+                    path-prefix "/"
+                }
+                allowed-methods "GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"
+                allowed-protocols "https" "h2"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

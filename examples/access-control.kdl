@@ -1,0 +1,84 @@
+// Access control — allow and deny client addresses, and cap how large requests
+// and responses may be.
+//
+// The service-level rules apply to every route. The admin route narrows them.
+// Replace the address ranges with your own. Behind a load balancer, also set
+// `trusted-proxies` and `real-ip-source`, as in operational.kdl.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl access-control.kdl
+//   curl -i http://localhost:8080/anything            (200 from this machine)
+//   curl -i http://localhost:8080/anything/admin      (200 from this machine only)
+//   head -c 2000000 /dev/zero | curl -i http://localhost:8080/anything --data-binary @-   (413)
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        path-control {
+            request-filters {
+                // Only these ranges get in; `deny` wins over `allow`.
+                filter kind="ip-restriction" allow="127.0.0.0/8, 10.0.0.0/8" deny="10.0.99.0/24"
+                filter kind="request-size-limit" max-body-size="1MB"
+            }
+            upstream-response {
+                filter kind="response-size-limit" max-body-size="10MB"
+            }
+        }
+        routes {
+            route {
+                name "admin"
+                match {
+                    path-prefix "/anything/admin"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    request-filters {
+                        // Both this list and the service one must allow the address.
+                        filter kind="ip-restriction" allow="127.0.0.1/32"
+                    }
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+            route {
+                name "api"
+                match {
+                    path-prefix "/anything"
+                }
+                allowed-methods "GET" "POST"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

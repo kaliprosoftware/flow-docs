@@ -15,6 +15,14 @@
 //   export FLOW_LICENSE_FILE=/path/to/license.json
 //   flow --config-kdl rest-api-gateway.kdl
 //   curl -k https://localhost:8443/api/anything   (401 without a token)
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
 services {
     Api {
         listeners {

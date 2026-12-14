@@ -1,0 +1,39 @@
+// HTTP/2 without TLS (h2c) on both sides — for high throughput inside a trusted
+// network. Many requests share each connection, and nothing is encrypted.
+//
+// Replace the backends with your own. They must accept HTTP/2 without TLS or an
+// upgrade ("prior knowledge"); an HTTP/1.1-only backend fails.
+// See docs-public/configuration/connectors.md.
+//
+// Run it (with backends on ports 3001 and 3002):
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl h2c-backends.kdl
+//   curl -i --http2-prior-knowledge http://localhost:8080/
+//
+// An HTTP/1.1 client gets 426: the route accepts HTTP/2 only.
+services {
+    Api {
+        listeners {
+            // Cleartext HTTP/2 from clients. It applies to the whole service, so
+            // do not put a TLS listener in the same service.
+            "0.0.0.0:8080" offer-h2=true
+        }
+        routes {
+            route {
+                name "api"
+                match {
+                    path-prefix "/"
+                }
+                allowed-methods "GET" "POST"
+                allowed-protocols "h2"
+                connectors {
+                    load-balance {
+                        selection "RoundRobin"
+                    }
+                    "127.0.0.1:3001" proto="h2-only" allow-h2c=true
+                    "127.0.0.1:3002" proto="h2-only" allow-h2c=true
+                }
+            }
+        }
+    }
+}

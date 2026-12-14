@@ -1,0 +1,63 @@
+// LLM proxy — applications call Flow, and Flow forwards to a model provider over
+// TLS. Streaming (server-sent events) responses pass through as they arrive.
+//
+// Shown with OpenAI; point the connector, `tls-sni` and `Host` at your own
+// provider. The application sends its provider API key in `Authorization`,
+// which Flow forwards.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl llm-proxy.kdl
+//   curl http://localhost:8080/v1/models -H "Authorization: Bearer $OPENAI_API_KEY"
+//
+// This listener is plain HTTP, so keep it on a trusted network, or add TLS as in
+// tls-termination.kdl.
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
+services {
+    Llm {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "openai"
+                match {
+                    path-prefix "/v1"
+                }
+                allowed-methods "GET" "POST"
+                allowed-protocols "http" "h1"
+
+                connectors {
+                    // No read-timeout-secs: a model can pause a long time before
+                    // its first token.
+                    "api.openai.com:443" tls-sni="api.openai.com"
+                }
+
+                path-control {
+                    request-filters {
+                        // 10 requests a second per client address, burst of 20.
+                        filter kind="rate-limit" key-from="source-ip" \
+                            max-tokens=20 refill-qty=10 refill-interval-ms=1000 \
+                            max-buckets=10000 threads=2
+                        filter kind="request-size-limit" max-body-size="10MB"
+                    }
+                    upstream-request {
+                        // The provider expects its own host name, not Flow's.
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="api.openai.com"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

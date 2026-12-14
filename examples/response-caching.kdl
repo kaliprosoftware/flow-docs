@@ -1,0 +1,93 @@
+// Response caching — keep backend responses in memory, with a separate cache
+// for each user.
+//
+// `X-Cache-Status` on the response says HIT, MISS or BYPASS.
+//
+// Needs a shared secret for verifying tokens, in the same directory:
+//   openssl rand -hex 32 | tr -d '\n' > jwt.secret
+// Your tokens must be signed with it (HS256) and carry `iss`, `aud`, `sub` and
+// `exp`. A shared secret keeps the example self-contained; with an identity
+// provider, use `jwks-uri` instead. See docs-public/policies/token-auth.md.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl response-caching.kdl
+//   curl -i http://localhost:8080/cache/60                                     (public: MISS, then HIT)
+//   curl -i http://localhost:8080/anything/me -H "Authorization: Bearer $TOKEN"  (MISS, then HIT, per user)
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            // The same response for everyone.
+            route {
+                name "public"
+                match {
+                    path-prefix "/cache"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                cache-response {
+                    ttl-secs 60
+                    max-body-bytes 1048576
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+            // A response that depends on who asks.
+            route {
+                name "per-user"
+                match {
+                    path-prefix "/anything/me"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                cache-response {
+                    ttl-secs 30
+                    // One user is never served another user's response.
+                    identity-from "client-id"
+                }
+                path-control {
+                    request-filters {
+                        filter kind="token-auth" {
+                            issuers {
+                                issuer name="https://issuer.example.com" \
+                                    hmac-secret-path="./jwt.secret" algorithm="HS256" \
+                                    audience="https://api.example.com"
+                            }
+                        }
+                    }
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

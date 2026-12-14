@@ -1,0 +1,75 @@
+// Maintenance mode — Flow answers in place of the backend.
+//
+// `orders` is closed for everyone. On `catalog`, only requests carrying the
+// `X-Maintenance` header get the maintenance answer, so you can check it before
+// switching it on for everyone: remove `trigger` to do that, and restart or
+// upgrade Flow.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl maintenance-mode.kdl
+//   curl -i http://localhost:8080/anything/orders                            (503)
+//   curl -i http://localhost:8080/anything/catalog                           (200)
+//   curl -i http://localhost:8080/anything/catalog -H "X-Maintenance: 1"     (503)
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "orders"
+                match {
+                    path-prefix "/anything/orders"
+                }
+                allowed-methods "GET" "POST"
+                allowed-protocols "http" "h1"
+                connectors {
+                    // Never contacted while the route is closed.
+                    "127.0.0.1:1" disabled=true
+                }
+                path-control {
+                    request-filters {
+                        filter kind="request-termination" status=503 message="Orders are down for maintenance" {
+                            headers {
+                                header key="Retry-After" value="600"
+                            }
+                        }
+                    }
+                }
+            }
+            route {
+                name "catalog"
+                match {
+                    path-prefix "/anything/catalog"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    request-filters {
+                        filter kind="request-termination" status=503 trigger="X-Maintenance" \
+                            message="Catalog is down for maintenance"
+                    }
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

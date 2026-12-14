@@ -11,6 +11,14 @@
 //
 // See examples.md for the rest of the examples, and tls-termination.kdl for
 // the next step once you need TLS.
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
 services {
     Demo {
         listeners {

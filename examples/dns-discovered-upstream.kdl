@@ -13,6 +13,14 @@
 //   export FLOW_LICENSE_FILE=/path/to/license.json
 //   flow --config-kdl dns-discovered-upstream.kdl
 //   curl http://localhost:8080/anything
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
 services {
     Demo {
         listeners {

@@ -1,0 +1,106 @@
+// Operational settings — logging, access records, real client IP, shutdown,
+// health checks, circuit breaking, timeouts and size limits in one place.
+// A starting point, not a complete production configuration: it has no
+// authentication, rate limiting or metrics.
+//
+// Adjust before use: the certificate paths, the backend addresses, the health
+// check path, and the address range of the load balancer in front of Flow.
+// Create the log directory first; Flow does not create it.
+//
+// Run it:
+//   mkdir -p /tmp/flow-logs
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl operational.kdl
+//   curl -k https://localhost:8443/anything
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+
+    // Match the number of CPU cores.
+    threads-per-service 2
+
+    // How long a stop or upgrade waits for running requests. Keep it below your
+    // orchestrator's kill delay (Kubernetes: 30 seconds).
+    shutdown-timeout-secs 25
+
+    // Believe X-Forwarded-For only from your own load balancer.
+    trusted-proxies {
+        cidr "10.0.0.0/8"
+    }
+    real-ip-source "xff"
+
+    logging {
+        app-log {
+            level "info"
+            output "stdout"
+        }
+        // One JSON record per request.
+        file-log-destination name="access" output="file" path="/tmp/flow-logs/access.log"
+    }
+}
+
+services {
+    Api {
+        listeners {
+            "0.0.0.0:8443" cert-path="./cert.pem" key-path="./key.pem" offer-h2=true
+        }
+
+        logging {
+            filter kind="file-log" destination="access"
+        }
+
+        path-control {
+            request-filters {
+                filter kind="request-size-limit" max-body-size="10MB"
+            }
+            upstream-response {
+                filter kind="response-size-limit" max-body-size="50MB"
+            }
+        }
+
+        routes {
+            route {
+                name "api"
+                match {
+                    path-prefix "/"
+                }
+                allowed-methods "GET" "POST" "PUT" "PATCH" "DELETE"
+                allowed-protocols "https" "h2"
+
+                connectors {
+                    load-balance {
+                        selection "RoundRobin"
+                        health-check "Active"
+                        health-check-path "/status/200"
+                        circuit-breaker {
+                            error-threshold-pct 50
+                            window-secs 60
+                            min-requests 20
+                            cooldown-secs 30
+                        }
+                    }
+                    // Replace with your own backends, one line each.
+                    "httpbin.org:443" tls-sni="httpbin.org" read-timeout-secs=30 write-timeout-secs=30
+                }
+
+                path-control {
+                    request-filters {
+                        // Adds X-Request-ID, or keeps the caller's.
+                        filter kind="correlation-id"
+                    }
+                    upstream-request {
+                        // For httpbin.org only; remove with your own backends.
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

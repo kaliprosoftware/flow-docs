@@ -1,0 +1,96 @@
+// Load balancing — spread requests over several backends, four ways.
+//
+// Start three backends on ports 3001, 3002 and 3003, or put your own addresses
+// in. A backend that fails its `/health` check is taken out until it recovers.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl load-balancing.kdl
+//   curl http://localhost:8080/round-robin     (each backend in turn)
+//   curl http://localhost:8080/sticky/cart-42  (the same path, the same backend)
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            // Each backend in turn.
+            route {
+                name "round-robin"
+                match {
+                    path-prefix "/round-robin"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    load-balance {
+                        selection "RoundRobin"
+                        health-check "Active"
+                        health-check-path "/health"
+                    }
+                    "127.0.0.1:3001"
+                    "127.0.0.1:3002"
+                    "127.0.0.1:3003"
+                }
+            }
+            // A backend picked at random for each request.
+            route {
+                name "random"
+                match {
+                    path-prefix "/random"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    load-balance {
+                        selection "Random"
+                        health-check "Active"
+                        health-check-path "/health"
+                    }
+                    "127.0.0.1:3001"
+                    "127.0.0.1:3002"
+                    "127.0.0.1:3003"
+                }
+            }
+            // The same path goes to the same backend, which suits backend caches. Adding
+            // or removing a backend moves only some paths.
+            route {
+                name "sticky"
+                match {
+                    path-prefix "/sticky"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    load-balance {
+                        selection "Ketama" key="UriPath"
+                        health-check "Active"
+                        health-check-path "/health"
+                    }
+                    "127.0.0.1:3001"
+                    "127.0.0.1:3002"
+                    "127.0.0.1:3003"
+                }
+            }
+            // The same client and path go to the same backend.
+            route {
+                name "per-client"
+                match {
+                    path-prefix "/per-client"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    load-balance {
+                        selection "Ketama" key="SourceAddrAndUriPath"
+                        health-check "Active"
+                        health-check-path "/health"
+                    }
+                    "127.0.0.1:3001"
+                    "127.0.0.1:3002"
+                    "127.0.0.1:3003"
+                }
+            }
+        }
+    }
+}

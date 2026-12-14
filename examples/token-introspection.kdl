@@ -1,0 +1,43 @@
+// Token introspection — accept opaque tokens by asking your identity provider
+// whether each one is valid (RFC 7662).
+//
+// Replace the endpoint and client ID with your provider's, and point the
+// connector at your service (here port 3000). The client secret is read from an
+// environment variable, so it is not in the file.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   export FLOW_IDP_SECRET=your-client-secret
+//   flow --config-kdl token-introspection.kdl
+//   curl -i http://localhost:8080/ -H "Authorization: Bearer $TOKEN"
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "api"
+                match {
+                    path-prefix "/"
+                }
+                allowed-methods "GET" "POST"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "127.0.0.1:3000"
+                }
+                path-control {
+                    request-filters {
+                        // Each token is checked with the identity provider, and a
+                        // positive answer is remembered for 60 seconds: a revoked
+                        // token can be accepted for that long.
+                        filter kind="token-auth" mode="introspection" cache-ttl-secs=60 \
+                            introspection-uri="https://idp.example.com/oauth/introspect" \
+                            client-id="flow-gateway" \
+                            client-secret-env="FLOW_IDP_SECRET"
+                    }
+                }
+            }
+        }
+    }
+}

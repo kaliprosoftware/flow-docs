@@ -1,0 +1,79 @@
+// Request rewriting — change the path, query string and headers on the way to the
+// backend, and tag each request with an ID.
+//
+// The client's own URL does not change. httpbin.org echoes what it received, so
+// you can see the result.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl request-rewriting.kdl
+//   curl -i "http://localhost:8080/api/v1/orders?debug=1&id=7" -H "X-Internal-User: mallory"
+//
+// The backend sees /anything/orders?id=7&source=flow, without X-Internal-User.
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "v1"
+                match {
+                    path-prefix "/api/v1"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    request-filters {
+                        // Adds X-Request-ID, or keeps the caller's, and returns it.
+                        filter kind="correlation-id" echo-downstream=true
+                    }
+                    upstream-request {
+                        filter kind="header-transform" {
+                            // Never let a client set headers your backend trusts.
+                            remove {
+                                header pattern="^x-internal-.*"
+                            }
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                                header name="X-Api-Version" value="1"
+                            }
+                        }
+                        // /api/v1/orders becomes /anything/orders
+                        filter kind="uri-transform" {
+                            regex-uri {
+                                rule pattern="^/api/v1/(.*)$" replacement="/anything/$1"
+                            }
+                        }
+                        filter kind="uri-transform" {
+                            set-query-param {
+                                param name="source" value="flow"
+                            }
+                            remove-query-param {
+                                param name="debug"
+                            }
+                        }
+                    }
+                    upstream-response {
+                        filter kind="header-transform" {
+                            remove {
+                                header pattern="^server$"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

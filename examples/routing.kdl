@@ -1,0 +1,181 @@
+// Routing — send requests to different routes by path prefix, path pattern,
+// header and TLS server name. Every route here uses httpbin.org, and adds an
+// `x-flow-route` response header so you can see which one answered; give each
+// route its own `connectors` in your config.
+//
+// Needs a certificate and key — see examples.md.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl routing.kdl
+//   curl -ki https://localhost:8443/anything                       (catch-all)
+//   curl -ki https://localhost:8443/anything/orders                (orders)
+//   curl -ki https://localhost:8443/anything/static/app.js         (static-files)
+//   curl -ki https://localhost:8443/anything -H "X-Beta: true"     (beta-users)
+//   curl -ki --resolve admin.example.com:8443:127.0.0.1 \
+//        https://admin.example.com:8443/anything                   (admin-host)
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+}
+
+services {
+    Demo {
+        listeners {
+            "0.0.0.0:8443" cert-path="./cert.pem" key-path="./key.pem" offer-h2=true
+        }
+        routes {
+            // Longest prefix wins, whatever the order in the file.
+            route {
+                name "catch-all"
+                match {
+                    path-prefix "/"
+                }
+                allowed-methods "GET"
+                allowed-protocols "https" "h2"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                    upstream-response {
+                        // Shows which route answered. Remove in your own config.
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="x-flow-route" value="catch-all"
+                            }
+                        }
+                    }
+                }
+            }
+
+            route {
+                name "orders"
+                match {
+                    path-prefix "/anything/orders"
+                }
+                allowed-methods "GET"
+                allowed-protocols "https" "h2"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                    upstream-response {
+                        // Shows which route answered. Remove in your own config.
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="x-flow-route" value="orders"
+                            }
+                        }
+                    }
+                }
+            }
+
+            // A regular expression on the path.
+            route {
+                name "static-files"
+                match {
+                    path-regex "^/anything/static/.*\\.(css|js|png)$"
+                }
+                allowed-methods "GET"
+                allowed-protocols "https" "h2"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                    upstream-response {
+                        // Shows which route answered. Remove in your own config.
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="x-flow-route" value="static-files"
+                            }
+                        }
+                    }
+                }
+            }
+
+            // A request header. A header match outscores a path prefix.
+            route {
+                name "beta-users"
+                match {
+                    header name="X-Beta" value-regex="^true$"
+                }
+                allowed-methods "GET"
+                allowed-protocols "https" "h2"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                    upstream-response {
+                        // Shows which route answered. Remove in your own config.
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="x-flow-route" value="beta-users"
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The TLS server name. An exact `sni` match always wins.
+            route {
+                name "admin-host"
+                match {
+                    sni "admin.example.com"
+                }
+                allowed-methods "GET"
+                allowed-protocols "https" "h2"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                    upstream-response {
+                        // Shows which route answered. Remove in your own config.
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="x-flow-route" value="admin-host"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

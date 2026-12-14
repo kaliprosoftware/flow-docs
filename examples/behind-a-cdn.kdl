@@ -1,0 +1,65 @@
+// Behind a CDN or load balancer — use the real client address for IP rules,
+// rate limits and logs.
+//
+// Shown with Cloudflare's header. Others: "header:CloudFront-Viewer-Address"
+// (AWS CloudFront), "header:Fastly-Client-IP" (Fastly), or "xff" for a load
+// balancer that sets X-Forwarded-For.
+//
+// Replace 127.0.0.1/32, which is here so you can try it locally, with the
+// address ranges of your CDN or load balancer. Flow believes the header only
+// from those addresses; also firewall Flow so that nothing else can reach it.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl behind-a-cdn.kdl
+//   curl -i http://localhost:8080/anything -H "CF-Connecting-IP: 198.51.100.7"   (200)
+//   curl -i http://localhost:8080/anything -H "CF-Connecting-IP: 203.0.113.9"    (403)
+system {
+    // Use IPv4 for backend host names. Without this, on a network with no IPv6
+    // route, requests sent to a backend's IPv6 address fail with 502.
+    dns-resolver {
+        ip-version "ipv4"
+    }
+
+    trusted-proxies {
+        cidr "127.0.0.1/32"
+    }
+    real-ip-source "header:CF-Connecting-IP"
+}
+
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "api"
+                match {
+                    path-prefix "/anything"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    "httpbin.org:443" tls-sni="httpbin.org"
+                }
+                path-control {
+                    request-filters {
+                        // Both act on the real client address, not the CDN's.
+                        filter kind="ip-restriction" deny="203.0.113.0/24"
+                        filter kind="rate-limit" key-from="source-ip" \
+                            max-tokens=10 refill-qty=5 refill-interval-ms=1000 \
+                            max-buckets=10000 threads=2
+                    }
+                    upstream-request {
+                        filter kind="header-transform" {
+                            upsert {
+                                header name="Host" value="httpbin.org"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
