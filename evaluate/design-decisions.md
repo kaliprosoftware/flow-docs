@@ -22,7 +22,7 @@ Choose based on your network topology and performance requirements.
 - **Best for**: Internet-facing gateways proxying to untrusted upstreams or public APIs
 - **Encryption**: Full end-to-end TLS
 - **Multiplexing**: Yes, both hops
-- **Throughput**: ~20,000 req/s on 2 cores
+- **Throughput**: ~24,500 req/s on 2 vCPU
 - **Complexity**: Highest — manage certificates on both sides
 - **How to configure**: See [Configuration Reference](../configuration/README.md), set `proto "h2-or-h1"` with `tls-sni` on both listener and connector
 
@@ -31,9 +31,9 @@ Choose based on your network topology and performance requirements.
 - **Best for**: Public-facing gateway with internal microservices. Typical enterprise setup.
 - **Encryption**: TLS to clients, cleartext internally
 - **Multiplexing**: Client hop multiplexed, backend hop multiplexed
-- **Throughput**: ~22,700 req/s on 2 cores (best overall)
+- **Throughput**: not one of the configurations measured on the [Performance](../performance/README.md) page; its TLS rows (up to ~18,000 req/s with an HTTP/1.1 backend) and h2c rows (~32,000 req/s on both hops) bracket it
 - **Complexity**: Medium — TLS only on public side, internal backends must support h2c
-- **Why this is popular**: Best throughput-to-complexity ratio
+- **Why this is popular**: TLS only on the public side, no certificates to manage internally
 - **How to configure**: Listener with TLS, connector with `allow-h2c true` and `proto "h2-only"`
 - **Security model**: TLS protects the public-facing hop; internal h2c assumes a trusted network. **Never skip TLS on the client-facing side.** The performance gain from h2c to backend is only valid if client encryption is already in place.
 
@@ -42,9 +42,9 @@ Choose based on your network topology and performance requirements.
 - **Best for**: Service-to-service proxying, Kubernetes ingress, internal APIs
 - **Encryption**: None (trust your internal network)
 - **Multiplexing**: Yes (h2c) or no (HTTP/1.1)
-- **Throughput**: ~28,000 req/s (h2c, both hops) or ~18,500 req/s (HTTP/1.1)
+- **Throughput**: ~32,000 req/s (h2c, both hops) or ~18,500 req/s (HTTP/1.1)
 - **Complexity**: Lowest — no TLS keys to manage
-- **Which protocol**: Choose h2c if backends support it (2× throughput over HTTP/1.1), otherwise HTTP/1.1
+- **Which protocol**: Choose h2c if backends support it (about 1.7× the throughput of HTTP/1.1: ~32,000 vs ~18,500 req/s), otherwise HTTP/1.1
 - **How to configure**: No `tls-sni` on listener, connector with `allow-h2c true` if using h2c
 
 > **🔐 CRITICAL SECURITY NOTE:** Cleartext HTTP/2 (h2c) should **only** be used on networks you fully control and trust. "Internal" means: isolated network segments, no untrusted users/devices, no cross-tenant traffic. If there is any doubt about network isolation, **use TLS**. Security considerations take precedence over performance gains. A 2× throughput improvement is meaningless if the trade-off is credential exposure or data interception.

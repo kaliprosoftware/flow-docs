@@ -32,15 +32,15 @@ Measured results and method: [Performance](performance/README.md) · [Comparison
 
 ## Quick start
 
-1. **Get Flow:** download the archive for your platform and unpack it. Its README covers first-run setup.
+1. **Get Flow:** [download the archive](https://github.com/kaliprosoftware/flow-docs/releases/latest) for your platform and unpack it. Its README covers first-run setup.
 2. **Get a license:** [request a trial license](https://flow.kaliprosoftware.com/trial-request.html).
 3. **Get a config:** save [`examples/quickstart.kdl`](examples/quickstart.kdl), which routes everything to [httpbin.org](https://httpbin.org/anything).
 4. **Start Flow:**
 
-<p align="center"><img src="images/termcard-start.svg" alt="flow --config-kdl examples/quickstart.kdl --license-file client_license.json" width="100%" /></p>
+<p align="center"><img src="images/termcard-start.svg" alt="./flow --config-kdl examples/quickstart.kdl --license-file client_license.json" width="100%" /></p>
 
 ```zsh
-flow --config-kdl examples/quickstart.kdl --license-file client_license.json
+./flow --config-kdl examples/quickstart.kdl --license-file client_license.json
 ```
 
 Then send a request through it:

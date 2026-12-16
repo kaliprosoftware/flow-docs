@@ -66,7 +66,7 @@ No. Each instance keeps its own in-memory limits, so a client's effective limit 
 ## Performance
 
 **What throughput can I expect?** 
-It depends on CPU cores, protocol, encryption, payload size, number of policies and other factors based on usecase: roughly 14,000 to 28,000 requests per second on 2 cores is what has been benchmarked. For details See [Performance](../performance/README.md).
+It depends on CPU cores, protocol, encryption, payload size, number of policies and other factors based on usecase: roughly 14,900 to 32,000 requests per second on 2 vCPUs is what has been benchmarked. For details See [Performance](../performance/README.md).
 
 ## Deployment and operations
 

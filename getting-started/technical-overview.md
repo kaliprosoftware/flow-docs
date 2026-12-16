@@ -209,7 +209,7 @@ Together, they handle 90% of routing needs without requiring request body inspec
 HTTP/2 multiplexing (multiple streams per connection) is powerful but TLS handshakes are expensive. For trusted internal networks (Kubernetes clusters, internal services):
 
 - **Use h2c** (HTTP/2 cleartext) to skip TLS overhead
-- **Gain 2× throughput** (h2c both hops) vs HTTP/1.1
+- **Gain about 1.7× the throughput** (h2c both hops, ~32,000 vs ~18,500 req/s) vs HTTP/1.1
 - **Lower latency** (fewer connections = less queueing)
 - **Simpler infrastructure** (no certs needed internally)
 

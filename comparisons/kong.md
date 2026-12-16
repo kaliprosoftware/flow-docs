@@ -31,7 +31,8 @@ and if a term below (p99, sustained ceiling, h2c, ...) is unfamiliar, see the
 [glossary](glossary.md).
 
 Every figure below comes with the exact commands to reproduce it yourself — see
-[How to reproduce](#how-to-reproduce). Nothing here is inferred from a vendor's own benchmarks.
+[How to reproduce](#how-to-reproduce). The comparison figures all come from our own runs; Kong's
+own published benchmark is reported separately, in [Kong's published benchmark](#kongs-published-benchmark).
 
 ---
 
@@ -240,6 +241,84 @@ one-time increase on first start.
 
 Kong's two nginx worker processes sometimes showed uneven CPU usage between cores at different
 offered rates. Flow showed no such imbalance — its two cores remained balanced throughout the test.
+
+## Kong's published benchmark
+
+Kong publishes a benchmark of its own on its
+[performance testing page](https://developer.konghq.com/gateway/performance/benchmarks/). Its
+setup and results are below as published (read 14 December 2026), then side by side with what we
+measured.
+
+### Setup
+
+| | Kong's published benchmark | This comparison |
+|---|---|---|
+| Version | Kong Gateway 3.6 to 3.16, results per version | Kong Enterprise 3.15.0.2, unlicensed |
+| Gateway | AWS c5.4xlarge, 16 vCPU, 16 worker processes, on Kubernetes | 2 vCPU, 4 GB (`n2-custom-2-4096`) |
+| Load generator | K6, on a dedicated c5.metal node | vegeta, on a separate host |
+| Backend | Not stated | HTTP echo returning a 14-byte body, on a separate host |
+| Protocol | HTTPS (the page does not say on which hops) | TLS on both hops or neither; HTTP/1.1 or HTTP/2 |
+| Policies | None; rate limiting; rate limiting with key auth or basic auth | None |
+| Routes and consumers | 1 route, or 100 routes with up to 100 consumers | One route |
+| Run length | Five 15-minute runs per case, averaged | 60 seconds per run for Kong; 5-minute sustained for Flow |
+| Load level of the latency figures | Not stated | Each product's own ceiling |
+| Latency reported | p95, p99 | Min, mean, p50, p90, p95, p99, max |
+
+### Results, as published
+
+Per vCPU is the published requests per second divided by 16.
+
+**Kong Gateway 3.15**, the version tested on this page:
+
+| Scenario | Routes / consumers | req/s | Per vCPU | p95 | p99 |
+|---|---|---|---|---|---|
+| No plugins | 1 / 0 | 135,320 | 8,457 | 3.08 ms | 5.70 ms |
+| No plugins | 100 / 0 | 133,140 | 8,321 | 3.21 ms | 5.93 ms |
+| Rate limiting | 1 / 0 | 113,803 | 7,113 | 3.65 ms | 7.84 ms |
+| Rate limiting | 100 / 0 | 111,321 | 6,958 | 3.76 ms | 7.90 ms |
+| Rate limiting + key auth | 1 / 1 | 100,305 | 6,269 | 4.40 ms | 9.19 ms |
+| Rate limiting + key auth | 100 / 100 | 96,260 | 6,016 | 4.73 ms | 9.75 ms |
+| Rate limiting + basic auth | 1 / 1 | 96,306 | 6,019 | 4.67 ms | 9.38 ms |
+| Rate limiting + basic auth | 100 / 100 | 92,041 | 5,753 | 4.89 ms | 9.72 ms |
+
+**Kong Gateway 3.16**, the latest on Kong's page:
+
+| Scenario | Routes / consumers | req/s | Per vCPU | p95 | p99 |
+|---|---|---|---|---|---|
+| No plugins | 1 / 0 | 144,274 | 9,017 | 2.89 ms | 4.50 ms |
+| No plugins | 100 / 0 | 139,641 | 8,728 | 3.04 ms | 4.59 ms |
+| Rate limiting | 1 / 0 | 120,012 | 7,501 | 3.55 ms | 6.54 ms |
+| Rate limiting | 100 / 0 | 116,350 | 7,272 | 3.72 ms | 6.63 ms |
+| Rate limiting + key auth | 1 / 1 | 102,089 | 6,381 | 4.41 ms | 8.45 ms |
+| Rate limiting + key auth | 100 / 100 | 97,290 | 6,081 | 4.69 ms | 8.65 ms |
+| Rate limiting + basic auth | 1 / 1 | 99,229 | 6,202 | 4.51 ms | 8.62 ms |
+| Rate limiting + basic auth | 100 / 100 | 94,543 | 5,909 | 4.82 ms | 9.26 ms |
+
+For 3.6 to 3.14, the no-plugin, one-route result ranges from 127,257 to 142,443 req/s (7,954 to
+8,903 per vCPU).
+
+### Side by side, per vCPU
+
+| Source | Setup | req/s | Per vCPU | Mean | p99 |
+|---|---|---|---|---|---|
+| Kong's benchmark, 3.15 | 16 vCPU, HTTPS, no plugins | 135,320 | 8,457 | Not stated | 5.70 ms |
+| Kong's benchmark, 3.15 | 16 vCPU, HTTPS, rate limiting + key auth | 100,305 | 6,269 | Not stated | 9.19 ms |
+| Kong's benchmark, 3.16 | 16 vCPU, HTTPS, no plugins | 144,274 | 9,017 | Not stated | 4.50 ms |
+| Kong 3.15.0.2, measured here | 2 vCPU, TLS + HTTP/1.1 | 11,500 | 5,750 | 4.54 ms | 28.12 ms |
+| Kong, measured here | 2 vCPU, cleartext HTTP/1.1 | ~18,000 | ~9,000 | 7.08–7.25 ms | 17.24–18.06 ms |
+| Kong, measured here | 2 vCPU, TLS, HTTP/2 client → HTTP/1.1 backend | ~13,000 | ~6,500 | 10.95 ms | 44.54 ms |
+| Kong, measured here | 2 vCPU, cleartext, HTTP/2 client → HTTP/1.1 backend | ~17,000 | ~8,500 | 8.25 ms | 29.29 ms |
+| Flow, measured here | 2 vCPU, TLS + HTTP/1.1 | 14,900 | 7,450 | 5.90 ms | 15.48 ms |
+| Flow, measured here | 2 vCPU, cleartext HTTP/1.1 | 18,500 | 9,250 | 6.91 ms | 13.41 ms |
+| Flow, measured here | 2 vCPU, TLS, HTTP/2 client → HTTP/1.1 backend | 18,000 | 9,000 | 6.00 ms | 14.16 ms |
+| Flow, measured here | 2 vCPU, cleartext, HTTP/2 client → HTTP/1.1 backend | 24,000 | 12,000 | 7.16 ms | 14.05 ms |
+| Flow, measured here | 2 vCPU, TLS + HTTP/2, both hops | 24,500 | 12,250 | 6.73 ms | 13.31 ms |
+| Flow, measured here | 2 vCPU, cleartext HTTP/2 (h2c), both hops | 32,000 | 16,000 | 6.66 ms | 11.25 ms |
+
+Per vCPU, Kong's published 3.15 figure with no plugins (8,457) is above what we measured for Kong
+on TLS + HTTP/1.1 (5,750) and for Flow on TLS + HTTP/1.1 (7,450); Flow's other five setups (9,000
+to 16,000) are above it. Kong's 3.16 figure (9,017) is level with Flow's TLS, HTTP/2 client →
+HTTP/1.1 backend setup (9,000).
 
 ## Test setup
 

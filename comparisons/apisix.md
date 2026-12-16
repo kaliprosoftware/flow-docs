@@ -27,7 +27,9 @@ and if a term below (p99, sustained ceiling, h2c, ...) is unfamiliar, see the
 [glossary](glossary.md).
 
 Every figure below comes with the exact commands to reproduce it yourself — see
-[How to reproduce](#how-to-reproduce). Nothing here is inferred from a vendor's own benchmarks.
+[How to reproduce](#how-to-reproduce). The comparison figures all come from our own runs; the
+APISIX project's and API7's own published figures are reported separately, in
+[APISIX's published benchmark](#apisixs-published-benchmark).
 
 ---
 
@@ -240,6 +242,77 @@ set by CPU.
 APISIX's two nginx worker processes occasionally showed uneven CPU usage between cores at lower
 loads, converging toward balance as both cores approach saturation. Flow showed no such imbalance
 — its two cores remained balanced throughout the test.
+
+## APISIX's published benchmark
+
+The Apache APISIX project states its performance in its FAQ and README, and describes its method on
+a benchmark page. API7.ai publishes a benchmark of API7 Gateway, its enterprise gateway based on
+APISIX. Both are below as published (read 14 December 2026), then side by side with what we
+measured.
+
+### What the APISIX project states
+
+| Source | Throughput | Latency | Setup stated |
+|---|---|---|---|
+| [FAQ](https://apisix.apache.org/docs/apisix/FAQ/) | 18,000 QPS on a single core | 0.2 ms average | Version, hardware and plugins not stated |
+| [README](https://github.com/apache/apisix) | 18,000 QPS on a single core | Under 0.2 ms average | Version, hardware and plugins not stated |
+| [README](https://github.com/apache/apisix) | 140,000 QPS on an AWS eight-core server (17,500 per core) | 0.2 ms | Instance type, version and plugins not stated |
+| [Benchmark page](https://apisix.apache.org/docs/apisix/benchmark/) | Shown in charts only | Shown in charts only | Google Cloud n1-highcpu-8 (8 vCPU, 7.2 GB), APISIX on 4 of the cores, `wrk` on the others; `wrk -d 60 --latency`; 1 KB responses; one run with no plugins, one with rate limiting (`limit-count`) and Prometheus; version not stated |
+
+### API7 Gateway
+
+From [API7's benchmark page](https://api7.ai/benchmarks): three AWS c5.4xlarge nodes (16 vCPU,
+32 GB each) on Kubernetes, one each for the gateway, an NGINX 1.25.4 backend and the `wrk2` load
+generator; five 2-minute runs per scenario; 200-byte responses; access log off; gateway version not
+stated. Per vCPU divides by the gateway node's 16 vCPU.
+
+| Scenario | Routes / consumers | req/s | Per vCPU | p95 | p99 |
+|---|---|---|---|---|---|
+| No plugins | 1 / 0 | 167,019 | 10,439 | 2.16 ms | 2.30 ms |
+| No plugins | 100 / 0 | 162,753 | 10,172 | 2.16 ms | 2.31 ms |
+| Rate limiting | 1 / 0 | 145,370 | 9,086 | 2.24 ms | 2.43 ms |
+| Rate limiting | 100 / 0 | 143,108 | 8,944 | 2.25 ms | 2.45 ms |
+| Key auth | 1 / 1 | 147,869 | 9,242 | 2.22 ms | 2.41 ms |
+| Key auth | 100 / 100 | 145,071 | 9,067 | 2.25 ms | 2.43 ms |
+| Key auth + rate limiting | 1 / 1 | 136,725 | 8,545 | 2.26 ms | 2.43 ms |
+| Key auth + rate limiting | 100 / 100 | 133,783 | 8,361 | 2.30 ms | 2.48 ms |
+
+With mocked responses and no backend, the same page lists 310,392 req/s (p99 1.16 ms).
+
+A second API7 run uses one worker process, with the gateway, NGINX and `wrk2` on one host
+(instance type not stated):
+
+| Scenario | Routes / consumers | req/s | p95 | p99 |
+|---|---|---|---|---|
+| No plugins | 1 / 0 | 24,129 | 0.082 ms | 0.093 ms |
+| No plugins | 100 / 0 | 23,653 | 0.084 ms | 0.096 ms |
+| Rate limiting | 100 / 0 | 20,462 | 0.094 ms | 0.104 ms |
+| Key auth | 100 / 100 | 20,445 | 0.095 ms | 0.109 ms |
+| Key auth + rate limiting | 100 / 100 | 18,194 | 0.098 ms | 0.110 ms |
+
+### Side by side, per vCPU
+
+| Source | Setup | req/s | Per vCPU | Mean | p99 |
+|---|---|---|---|---|---|
+| APISIX README | AWS eight-core server | 140,000 | 17,500 | 0.2 ms (type not stated) | Not stated |
+| APISIX FAQ | One core | 18,000 | 18,000 | 0.2 ms | Not stated |
+| API7 Gateway | 16 vCPU, no plugins | 167,019 | 10,439 | Not stated | 2.30 ms |
+| API7 Gateway | 16 vCPU, key auth + rate limiting | 133,783 | 8,361 | Not stated | 2.48 ms |
+| APISIX 3.x, measured here | 2 vCPU, TLS + HTTP/1.1 | 3,100 | 1,550 | 28.52 ms | 106.37 ms |
+| APISIX, measured here | 2 vCPU, cleartext HTTP/1.1 | 16,500 | 8,250 | 5.44 ms | 13.22 ms |
+| APISIX, measured here | 2 vCPU, TLS, HTTP/2 client → HTTP/1.1 backend | 10,600 | 5,300 | 12.66 ms | 31.47 ms |
+| APISIX, measured here | 2 vCPU, cleartext, HTTP/2 client → HTTP/1.1 backend | 19,000 | 9,500 | 7.76 ms | 16.41 ms |
+| Flow, measured here | 2 vCPU, TLS + HTTP/1.1 | 14,900 | 7,450 | 5.90 ms | 15.48 ms |
+| Flow, measured here | 2 vCPU, cleartext HTTP/1.1 | 18,500 | 9,250 | 6.91 ms | 13.41 ms |
+| Flow, measured here | 2 vCPU, TLS, HTTP/2 client → HTTP/1.1 backend | 18,000 | 9,000 | 6.00 ms | 14.16 ms |
+| Flow, measured here | 2 vCPU, cleartext, HTTP/2 client → HTTP/1.1 backend | 24,000 | 12,000 | 7.16 ms | 14.05 ms |
+| Flow, measured here | 2 vCPU, TLS + HTTP/2, both hops | 24,500 | 12,250 | 6.73 ms | 13.31 ms |
+| Flow, measured here | 2 vCPU, cleartext HTTP/2 (h2c), both hops | 32,000 | 16,000 | 6.66 ms | 11.25 ms |
+
+Per vCPU, the APISIX project's published 17,500 to 18,000 is above every setup we measured, for
+APISIX (1,550 to 9,500) and for Flow (7,450 to 16,000). API7 Gateway's 16 vCPU figures (8,361 to
+10,439) are above Flow's three slowest setups (7,450 to 9,250) and below its three fastest (12,000
+to 16,000). On the same class of 2 vCPU hardware, Flow carried 1.12× to 4.8× APISIX's throughput.
 
 ## Test setup
 

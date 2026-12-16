@@ -31,7 +31,8 @@ and if a term below (p99, sustained ceiling, h2c, ...) is unfamiliar, see the
 [glossary](glossary.md).
 
 Every figure below comes with the exact commands to reproduce it yourself — see
-[How to reproduce](#how-to-reproduce). Nothing here is inferred from a vendor's own benchmarks.
+[How to reproduce](#how-to-reproduce). The comparison figures all come from our own runs; KrakenD's
+own published benchmark is reported separately, in [KrakenD's published benchmark](#krakends-published-benchmark).
 
 ---
 
@@ -235,6 +236,60 @@ KrakenD ████████████████████████
 
 Memory tracked open connection count in both products and plateaued; neither showed unbounded
 growth over the runs measured. Flow's footprint was roughly 3–4× smaller at every point.
+
+## KrakenD's published benchmark
+
+KrakenD's [homepage](https://www.krakend.io/) states 80K+ requests per second on commodity hardware,
+without naming the hardware or the version, and links to its
+[benchmarks page](https://www.krakend.io/docs/benchmarks/). That page was last updated on
+28 October 2016 and states about 18,000 requests per second on an ordinary laptop. Both are below
+as published (read 14 December 2026), then side by side with what we measured.
+
+### Setup
+
+| | KrakenD's published benchmark | This comparison |
+|---|---|---|
+| Version | Not stated | KrakenD CE v2.13 |
+| Gateway | AWS EC2 instances from t2.micro to c4.2xlarge, and a 2015 MacBook Pro | 2 vCPU, 4 GB, dedicated |
+| Load generator | `hey`, on a t2.medium ([AWS benchmark page](https://www.krakend.io/docs/benchmarks/aws/)) | vegeta, on a separate 6 vCPU host |
+| Backend | LWAN, on a c4.xlarge (AWS benchmark page) | HTTP echo returning a 14-byte body, on a separate 4 vCPU host |
+| Scenarios | Proxy, and aggregation of three backends (AWS benchmark page) | One passthrough route, six protocol setups |
+| Run length | Not stated | 60 seconds per run for KrakenD; 5-minute sustained for Flow |
+| Latency reported | Average | Min, mean, p50, p90, p95, p99, max |
+
+### Results, as published
+
+| Hardware | vCPU | req/s | Per vCPU | Average latency |
+|---|---|---|---|---|
+| AWS c4.2xlarge | 8 | 10,126 | 1,266 | 9.8 ms |
+| AWS c4.xlarge | 4 | 8,465 | 2,116 | 11.7 ms |
+| AWS m4.large | 2 | 3,634 | 1,817 | 27.3 ms |
+| AWS t2.medium | 2 | 2,782 | 1,391 | 351.3 ms |
+| AWS t2.micro | 1 | 2,758 | 2,758 | 35.8 ms |
+| MacBook Pro (2015), 2.2 GHz Core i7 | Not stated | 18,157 | — | 5.5 ms |
+
+The vCPU counts are AWS's sizes for each instance type; KrakenD's page names only the type.
+
+### Side by side, per vCPU
+
+| Source | Setup | req/s | Per vCPU | Mean | p99 |
+|---|---|---|---|---|---|
+| KrakenD's benchmark | AWS c4.2xlarge, 8 vCPU | 10,126 | 1,266 | 9.8 ms | Not stated |
+| KrakenD's benchmark | AWS t2.micro, 1 vCPU | 2,758 | 2,758 | 35.8 ms | Not stated |
+| KrakenD CE v2.13, measured here | 2 vCPU, TLS + HTTP/1.1 | 11,900 | 5,950 | 12.53 ms | 31.86 ms |
+| KrakenD, measured here | 2 vCPU, cleartext HTTP/1.1 | 13,200 | 6,600 | 5.74 ms | 20.22 ms |
+| KrakenD, measured here | 2 vCPU, TLS, HTTP/2 client → HTTP/1.1 backend | 10,600 | 5,300 | 13.76 ms | 29.79 ms |
+| KrakenD, measured here | 2 vCPU, cleartext, HTTP/2 client → HTTP/1.1 backend | 10,800 | 5,400 | 13.74 ms | 29.38 ms |
+| Flow, measured here | 2 vCPU, TLS + HTTP/1.1 | 14,900 | 7,450 | 5.90 ms | 15.48 ms |
+| Flow, measured here | 2 vCPU, cleartext HTTP/1.1 | 18,500 | 9,250 | 6.91 ms | 13.41 ms |
+| Flow, measured here | 2 vCPU, TLS, HTTP/2 client → HTTP/1.1 backend | 18,000 | 9,000 | 6.00 ms | 14.16 ms |
+| Flow, measured here | 2 vCPU, cleartext, HTTP/2 client → HTTP/1.1 backend | 24,000 | 12,000 | 7.16 ms | 14.05 ms |
+| Flow, measured here | 2 vCPU, TLS + HTTP/2, both hops | 24,500 | 12,250 | 6.73 ms | 13.31 ms |
+| Flow, measured here | 2 vCPU, cleartext HTTP/2 (h2c), both hops | 32,000 | 16,000 | 6.66 ms | 11.25 ms |
+
+Per vCPU, KrakenD's published figures (1,266 to 2,758) are below what we measured for KrakenD CE
+v2.13 (5,300 to 6,600) and for Flow (7,450 to 16,000). The homepage's 80K+ figure names no
+hardware, so it has no per-vCPU equivalent.
 
 ## Test setup
 

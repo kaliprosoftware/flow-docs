@@ -19,6 +19,10 @@ These are engineering measurements of **proxy throughput and latency**, not feat
 commands to reproduce its numbers yourself. See the [glossary](glossary.md) if a term (p99,
 sustained ceiling, h2c, ...) is unfamiliar.
 
+Each page also reports the other gateway's own published benchmark, with its setup, side by side
+with what we measured: [Kong](kong.md#kongs-published-benchmark),
+[APISIX](apisix.md#apisixs-published-benchmark) and [KrakenD](krakend.md#krakends-published-benchmark).
+
 | Comparison | Headline |
 |---|---|
 | [KrakenD CE](krakend.md) | Flow ~2.42× best-vs-best; 1.25–1.40× on like-for-like HTTP/1.1, 1.70× (TLS) / 2.22× (cleartext) on like-for-like client-H2/backend-H1 |

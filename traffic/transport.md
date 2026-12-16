@@ -41,7 +41,7 @@ HTTP/2 without encryption. Uses "prior knowledge" — no ALPN negotiation, no TL
 
 **Best for**: Trusted internal networks where encryption overhead is unnecessary and maximum throughput matters. Example: microservices in a private datacenter or Kubernetes cluster, where TLS is handled at the perimeter.
 
-Multiplexing removes per-connection churn entirely: ~2× throughput gain over HTTP/1.1.
+Multiplexing removes per-connection churn entirely: ~1.7× throughput gain over HTTP/1.1 (~32,000 vs ~18,500 req/s).
 
 **Throughput baseline**: ~32,000 req/s (both hops) or ~24,000 req/s (client h2c, backend HTTP/1.1).
 
