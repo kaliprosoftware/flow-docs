@@ -1,7 +1,7 @@
 <p align="center"><img src="images/Flow_light_background_logo.png" alt="Flow Unified Gateway" width="500" height="200"></p>
 <h2 align="center">Flow Unified Gateway</h2>
 <h3 align="center"> <br> AI (LLM · MCP · Agent) Gateway & API Gateway<br>With Registry for Skills & Agents<br> And Model Catalogue </h3>
-<p align="center"><img src="images/Flow_Diagram.png" alt="Flow Unified Gateway Overview" /></p>
+<p align="center"><img src="images/Flow_benefits.jpg" alt="Flow Unified Gateway Benefits" /></p>
 <h3>Purpose-built to be hyper-fast, secure and extremely lightweight</h3>
 
 
@@ -29,6 +29,8 @@ Measured results and method: [Performance](performance/README.md) · [Comparison
 - **Performance:** caching and efficient handling of modern and streaming protocols
 - **Observability:** metrics, logs and timing data that show what is happening and where the time goes
 - **Operations:** one configuration file, and upgrades without downtime
+
+<p align="center"><img src="images/Flow_Diagram.png" alt="Flow Unified Gateway Overview" /></p>
 
 ## Quick start
 
