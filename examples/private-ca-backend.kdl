@@ -3,7 +3,7 @@
 //
 // Put your CA certificate in `internal-ca.crt`, and change the address and name
 // to your service's. If all your backends use the same CA, set `ca-file` in the
-// `system` block instead. See docs-public/configuration/connectors.md.
+// `system` block instead. See configuration/connectors.md.
 //
 // Run it:
 //   export FLOW_LICENSE_FILE=/path/to/license.json

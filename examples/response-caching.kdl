@@ -7,7 +7,7 @@
 //   openssl rand -hex 32 | tr -d '\n' > jwt.secret
 // Your tokens must be signed with it (HS256) and carry `iss`, `aud`, `sub` and
 // `exp`. A shared secret keeps the example self-contained; with an identity
-// provider, use `jwks-uri` instead. See docs-public/policies/token-auth.md.
+// provider, use `jwks-uri` instead. See policies/token-auth.md.
 //
 // Run it:
 //   export FLOW_LICENSE_FILE=/path/to/license.json

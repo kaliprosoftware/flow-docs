@@ -3,7 +3,7 @@
 //
 // Replace the backends with your own. They must accept HTTP/2 without TLS or an
 // upgrade ("prior knowledge"); an HTTP/1.1-only backend fails.
-// See docs-public/configuration/connectors.md.
+// See configuration/connectors.md.
 //
 // Run it (with backends on ports 3001 and 3002):
 //   export FLOW_LICENSE_FILE=/path/to/license.json

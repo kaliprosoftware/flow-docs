@@ -3,7 +3,7 @@
 // backend below is a placeholder — point it at your own gRPC service.
 //
 // `allowed-protocols "grpc"` implies POST + HTTP/2, never detected from
-// traffic. See docs-public/non-rest-protocols.md for the full gRPC
+// traffic. See traffic/non-rest.md for the full gRPC
 // reference, including the TLS variant (grpcs-gateway.kdl).
 //
 // Run it:

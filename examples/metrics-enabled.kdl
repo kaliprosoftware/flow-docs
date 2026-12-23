@@ -6,7 +6,7 @@
 // Needs a certificate and key — see examples.md for a one-line command to
 // generate a pair for trying this out. Export FLOW_METRICS_TOKEN with a
 // value of your choosing before running this (the scrape credential —
-// never written inline in the config). See docs-public/metrics.md for
+// never written inline in the config). See operations/metrics.md for
 // every setting, including basic auth and the file-based credential
 // alternatives.
 //

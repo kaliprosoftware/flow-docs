@@ -5,9 +5,9 @@
 //
 // Flow re-resolves the hostname in the background and keeps every
 // resolved address as a backend; health-check and circuit-breaker each
-// remove a failing one independently. See docs-public/dns.md,
-// docs-public/policies/health-checking.md, and
-// docs-public/policies/circuit-breaker.md for the full detail.
+// remove a failing one independently. See configuration/dns.md,
+// policies/health-checking.md, and
+// policies/circuit-breaker.md for the full detail.
 //
 // Run it:
 //   export FLOW_LICENSE_FILE=/path/to/license.json

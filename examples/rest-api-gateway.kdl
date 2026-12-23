@@ -48,7 +48,7 @@ services {
 
                 path-control {
                     request-filters {
-                        // Requires a valid JWT. See docs-public/policies/token-auth.md
+                        // Requires a valid JWT. See policies/token-auth.md
                         // for introspection mode, multiple issuers, and static keys.
                         filter kind="token-auth" jwks-required-at-startup=false {
                             issuers {
