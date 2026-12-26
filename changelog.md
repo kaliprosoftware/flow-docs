@@ -2,6 +2,15 @@
 
 ---
 
+## Unreleased
+
+### New features
+
+- **[Control plane](control-plane/README.md)** (preview): a separate program that shows all your Flow instances in one place. Connect Flow to it with a [`control-plane`](configuration/system.md#control-plane) block in `system`. Off by default, and traffic never depends on it.
+- **[Request counts](control-plane/request-counts.md)** (preview): how many requests each group of Flow instances served, per hour and day, in six kinds, and the messages and events inside WebSocket, gRPC and Server-Sent Events streams. On a page, as CSV and through an [API](control-plane/api.md).
+
+---
+
 ## v0.2.0-trial
 
 ### New features

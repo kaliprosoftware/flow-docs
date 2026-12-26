@@ -35,6 +35,12 @@ system {
     //     listen "127.0.0.1:9090"
     //     groups { dns true  bandwidth true }
     // }
+
+    // Report to a control plane (off unless this block is present).
+    // control-plane {
+    //     url "https://control.example.com"
+    //     group-key-file "/etc/flow/group.key"
+    // }
 }
 ```
 
@@ -47,6 +53,7 @@ system {
 | `upgrade-socket` | Absolute path to the Unix socket used for zero-downtime upgrades. See [Operations](../operations/README.md). |
 | `ca-file` | A CA bundle trusted for **all** outgoing upstream TLS connections. Use when every upstream shares one private CA. For per-upstream CAs, use `ca-cert-path` on the connector instead. |
 | `metrics` | A Prometheus metrics endpoint on its own `IP:port` listener (`listen`), with `enabled false` to switch it off, `tls cert-path="…" key-path="…"` to serve it over TLS, `auth { basic … }`/`auth { bearer … }` to require a credential, `allow { cidr "…" }` to restrict which source addresses may scrape, and `groups { dns true  bandwidth true  latency-breakdown true }` for optional series. Off unless the block is present. A non-loopback `listen` with `tls`/`auth`/`allow` all absent is refused unless `insecure-allow-public true` is set. See [Metrics](../operations/metrics.md). |
+| `control-plane` | Connects Flow to a [control plane](../control-plane/README.md). Off unless present. See [below](#control-plane). |
 | `real-ip-source` | How to resolve the effective client IP. `"peer"` (default), `"xff"` (X-Forwarded-For), or `"header:<name>"` (single named header). Requires `trusted-proxies` when not `"peer"`. See [Real client IP](#real-client-ip) below. |
 
 ### `logging.app-log`
@@ -266,3 +273,34 @@ system {
 | `groups.dns` | `false` | `true` / `false` |
 | `groups.bandwidth` | `false` | `true` / `false` |
 | `groups.latency-breakdown` | `false` | `true` / `false` — the four per-phase latency histograms (see [Metrics](../operations/metrics.md#optional-groups)) |
+
+### `control-plane`
+
+Connects this Flow to a [control plane](../control-plane/README.md), which then shows that it is running and how many requests it serves. Off unless the block is present. Traffic does not depend on the connection.
+
+<!-- check-docs: skip -->
+```kdl
+system {
+    control-plane {
+        url "https://control.example.com"
+        group-key-file "/etc/flow/group.key"
+        // ca-cert-path "/etc/flow/control-ca.pem"
+        // group-key-reload-secs 60
+        // reconnect-initial-delay-secs 5
+        // reconnect-max-delay-secs 60
+    }
+}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `url` | required | `https://`, a hostname and an optional port, without a path. An IP address is refused, because the certificate is checked against the name. |
+| `group-key-file` | — | A file with the key of the data plane group. Either this or the environment variable `FLOW_CONTROL_PLANE_GROUP_KEY`, not both. The key itself is refused in this file. |
+| `ca-cert-path` | the CAs the operating system trusts | A PEM file with the CA of the control plane's certificate, for a private CA |
+| `group-key-reload-secs` | `60` | How often `group-key-file` is read again |
+| `reconnect-initial-delay-secs` | `5` | The longest wait before the first new attempt. It doubles after each failure, and the actual wait is a random part of it. |
+| `reconnect-max-delay-secs` | `60` | The upper limit of that wait. Not below `reconnect-initial-delay-secs`. |
+
+Times are whole seconds from 1 to 86400. Flow reads the key and the CA file at startup, and refuses to start if one is missing or not valid. It does not wait for the connection.
+
+> **Preview:** `control-plane`. See [Roadmap](../roadmap.md#control-plane).

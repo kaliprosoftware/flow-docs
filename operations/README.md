@@ -89,7 +89,7 @@ Requests and streams (SSE, WebSocket, gRPC) still running when the time is up ar
 
 ### Stop limits by platform
 
-Most platforms send `SIGTERM`, wait, and then force the process to stop with `SIGKILL`. Flow can take up to 5 seconds to exit after its shutdown timeout, so set the platform's limit at least 5 seconds above `shutdown-timeout-secs`. For the default of 25, that is 30 seconds.
+Most platforms send `SIGTERM`, wait, and then force the process to stop with `SIGKILL`. Flow can take up to 5 seconds to exit after its shutdown timeout, so set the platform's limit at least 5 seconds above `shutdown-timeout-secs`. For the default of 25, that is 30 seconds. A Flow that reports to a [control plane](../control-plane/README.md) can take 2 seconds more, to send its last request counts.
 
 | Platform | Default limit | Fits Flow's default | Where to change it |
 |---|---|---|---|

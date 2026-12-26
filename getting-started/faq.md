@@ -78,3 +78,9 @@ Yes. Every instance needs a valid license file, checked at startup and while Flo
 
 **How do I see what Flow is doing?** 
 Flow exposes a Prometheus [metrics endpoint](../operations/metrics.md), can add [timing headers](../policies/timing-header.md) to responses, and writes application logs. See [Operations](../operations/README.md#logging).
+
+**Can I see all my Flow instances in one place?** 
+Yes. Connect them to the control plane, which shows which ones are running and how many requests they serve. See [Control plane](../control-plane/README.md).
+
+**Does Flow keep working if the control plane is down?** 
+Yes. Requests never pass through the control plane, and Flow connects again by itself. See [How it connects](../control-plane/README.md#how-it-connects).

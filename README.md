@@ -32,6 +32,15 @@ Measured results and method: [Performance](performance/README.md) · [Comparison
 
 <p align="center"><img src="images/Flow_Diagram.png" alt="Flow Unified Gateway Overview" /></p>
 
+## Data plane and control plane
+
+- **Data plane:** Flow itself. It runs in front of your services and handles your traffic.
+- **Control plane:** an optional, separate program that shows all your Flow instances in one place. Your traffic never passes through it.
+
+> **Preview:** the control plane. See [Roadmap](roadmap.md#control-plane).
+
+Read more: [Control plane](control-plane/README.md)
+
 ## Quick start
 
 1. **Get Flow:** [download the archive](https://github.com/kaliprosoftware/flow-docs/releases/latest) for your platform and unpack it. Its README covers first-run setup.
@@ -72,5 +81,6 @@ Next: [Getting Started](getting-started/README.md) walks through writing your ow
 | Decide whether Flow fits | [Where Flow Fits](evaluate/README.md) · [Comparisons](comparisons/README.md) · [FAQ](getting-started/faq.md) |
 | Configure it | [Configuration](configuration/README.md) · [Policies](policies/README.md) · [Traffic and APIs](traffic/README.md) |
 | Run it in production | [Operations](operations/README.md) · [How Flow Behaves](operations/behavior.md) |
+| See all my Flow instances in one place | [Control plane](control-plane/README.md) |
 | Check speed and sizing | [Performance](performance/README.md) |
 | See what's available and what changed | [Roadmap](roadmap.md) · [Changelog](changelog.md) |
