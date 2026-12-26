@@ -85,7 +85,21 @@ system {
 }
 ```
 
-Requests and streams (SSE, WebSocket, gRPC) still running when the time is up are cut. If you run Flow under an orchestrator that sends `SIGTERM` and then `SIGKILL` after a delay (Kubernetes waits 30 seconds by default, Docker 10), keep the timeout below that delay, or raise the delay.
+Requests and streams (SSE, WebSocket, gRPC) still running when the time is up are cut.
+
+### Stop limits by platform
+
+Most platforms send `SIGTERM`, wait, and then force the process to stop with `SIGKILL`. Flow can take up to 5 seconds to exit after its shutdown timeout, so set the platform's limit at least 5 seconds above `shutdown-timeout-secs`. For the default of 25, that is 30 seconds.
+
+| Platform | Default limit | Fits Flow's default | Where to change it |
+|---|---|---|---|
+| Kubernetes | 30 seconds | Yes | `terminationGracePeriodSeconds` in the pod spec. Time spent in a `preStop` hook counts towards it. |
+| Docker | 10 seconds | No | `--stop-timeout 30` on `docker run`, or `--timeout 30` on `docker stop` |
+| Docker Compose | 10 seconds | No | `stop_grace_period: 30s` on the service |
+| Amazon ECS | 30 seconds | Yes | `stopTimeout` in the container definition, up to 120 on Fargate |
+| systemd | 90 seconds, or less on some distributions | Yes | `TimeoutStopSec=` in the `[Service]` section |
+
+If you cannot raise the limit, lower `shutdown-timeout-secs` instead: `5` fits Docker's default.
 
 > **Planned:** exiting as soon as connections drain. See [Roadmap](../roadmap.md#operations).
 
