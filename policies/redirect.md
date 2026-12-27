@@ -55,7 +55,7 @@ With neither `keep-path` nor `keep-query`, the client is sent to `location` exac
 
 Details:
 
-- **Joining.** The request's path is added after the path in `location`, with exactly one `/` between them. A trailing `/` on `location` does not double up.
+- **Joining.** The request's path is added after the path in `location`, with exactly one `/` between them. A trailing `/` on `location` does not double up. Without `keep-path`, it is kept.
 - **`strip-prefix`** removes the prefix only at a `/` boundary: `/api/v1` removes the start of `/api/v1/orders` but not of `/api/v10/orders`. A request that does not start with the prefix is appended unchanged.
 - **The path and query are used exactly as the client sent them**, with no decoding, re-encoding or normalizing, so `%2F` stays `%2F`. An empty query (`/demo?`) is dropped; a trailing slash on the path is kept.
 - **A request cannot choose where it is sent.** The host in the target is always the one in `location` (or, for `upgrade-to-https`, the request's own host). Leading slashes in the kept path collapse into one, so with `location="/"` a request for `//other.example/x` is sent to `/other.example/x` on your host, never to another site.
@@ -162,4 +162,4 @@ Every route needs a `connectors` block. A route that answers every request itsel
 | Flow refuses to start and lists the five statuses | `status` is missing or is not one of them | Pick one from [Choosing a status](#choosing-a-status) |
 | `400` instead of a redirect | The request's path, query or host holds a character that cannot be put in a `Location` header | Expected for malformed requests; check the client |
 
-Flow checks the loops it can see when the configuration loads: a path-only `location` that the same route matches is a warning, and `upgrade-to-https` on a route that `https` clients reach is refused. A loop through other routes, services or systems cannot be seen from one configuration.
+Flow checks the loops it can see when the configuration loads: a path-only `location` that the same route matches is a warning (when the route's `match` is a single `path-prefix`), and `upgrade-to-https` on a route that `https` clients reach is refused. A loop through other routes, services or systems cannot be seen from one configuration.

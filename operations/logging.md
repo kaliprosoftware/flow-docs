@@ -95,16 +95,16 @@ Flow refuses to start if it is missing, is not a directory, or cannot be written
 
 At startup, the last line Flow prints to the terminal says which file the log continues in.
 
-An existing `flow-application.log` is appended to, never truncated. Flow does not rotate it;
-use `logrotate` or your platform's equivalent.
+An existing `flow-application.log` is appended to, never truncated. Flow does not rotate it.
+It keeps the file open, so with `logrotate` use the `copytruncate` option.
 
 The level can be overridden per invocation with `--log-level`, which outranks the file. See
 [Configuration](../configuration/system.md#loggingapp-log) for the full reference and
 [CLI](../configuration/cli.md) for the flag.
 
-**Two things cannot reach the file**, whatever you configure: command-line parsing, and a
-configuration file that fails to parse at all. Neither can be routed by a configuration Flow has
-not read yet, so both report on stdout.
+**Some errors cannot reach the file**, because they happen before Flow can open it. They are written to
+stdout: a mistake in the command line, a configuration file that is missing or is not valid KDL, and a mistake in
+the `app-log` block itself.
 
 `output "file"` works with or without `daemonize`. The two are independent — but `daemonize
 true` does **not** imply it: leave `output` at `stdout` while daemonizing and the logs go to a

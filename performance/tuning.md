@@ -20,13 +20,13 @@ That gives you two levers: **encrypt less**, or **add cores**.
 
 ### Memory
 
-Memory is secondary: CPU saturates first. In the measured configurations resident memory ranged from about 16 to 53 MB (see the [detailed metrics](README.md#full-metrics-at-the-sustained-ceiling)). It grows with the number of concurrent connections, because each connection holds buffers for request and response data. HTTP/1.1 and cleartext HTTP/2 to an HTTP/1.1 backend use less than TLS with HTTP/2 on both hops. Buffer sizes are not tunable; to use less memory, reduce concurrent connections with client-side connection pooling.
+Memory is secondary: CPU saturates first. In the measured configurations resident memory ranged from about 20 to 60 MB (see the [detailed metrics](README.md#full-metrics-at-the-sustained-ceiling)). It grows with the number of concurrent connections, because each connection holds buffers for request and response data. HTTP/1.1 and cleartext HTTP/2 to an HTTP/1.1 backend use less than TLS with HTTP/2 on both hops. Buffer sizes are not tunable; to use less memory, reduce concurrent connections with client-side connection pooling.
 
 ### Lever 1 — remove encryption from the backend hop
 
 If Flow and your backend sit inside a trusted network, the backend hop may not need TLS.
-Removing it saves a full round of AES-GCM — the [headline numbers](README.md#throughput) above
-show encryption costs roughly **20–23%** throughput (about 19% on HTTP/1.1, 23% on HTTP/2), so dropping it on the backend hop
+Removing it saves a full round of AES-GCM — the [measured throughput](README.md#throughput)
+shows encryption costs roughly **20–23%** throughput (about 19% on HTTP/1.1, 23% on HTTP/2), so dropping it on the backend hop
 alone (while keeping the client hop as-is) is expected to recover a meaningful fraction of
 that, though the exact combined number for "TLS client, cleartext backend" specifically hasn't
 been re-measured under the current methodology — treat it as directionally correct, not a
@@ -39,13 +39,13 @@ Use **h2c** (cleartext HTTP/2):
 "10.0.0.1:3000" proto="h2-only" allow-h2c=true
 ```
 
-> ⚠️ **Do not simply delete `tls-sni`.** HTTP/2 to the backend is negotiated as part of the
-> TLS handshake, so removing TLS without `allow-h2c` silently drops you to HTTP/1.1 — which
-> means one request per connection. The extra connection churn cancels out the saving and
+> ⚠️ **Do not simply delete `tls-sni` and `proto`.** For a backend given as an IP address, that
+> leaves you with cleartext HTTP/1.1, which means one request at a time per connection. The extra connection churn cancels out the saving and
 > makes your tail latency about **3× worse**. You end up slower than where you started.
 >
 > `allow-h2c=true` is what keeps HTTP/2 while dropping TLS. Always use it together with
-> `proto="h2-only"`.
+> `proto="h2-only"`. If you remove only `tls-sni`, Flow refuses to start when the backend is an IP
+> address, and keeps using TLS when it is a hostname.
 
 **This is a security trade-off, not just a performance one — read
 [Choosing an upstream configuration](README.md#choosing-an-upstream-configuration) before adopting
@@ -76,7 +76,7 @@ box. It gives you headroom and availability at the same time.
 
 ### Lever 3 — offer h2c to clients too, when they're also inside a trusted boundary
 
-The numbers above assume an HTTP/1.1 client. If your clients are services you control — not a
+If your clients are services you control — not a
 browser — and the connection to Flow is also inside a trusted network, offering cleartext
 HTTP/2 to clients as well removes encryption from *both* hops and lets HTTP/2 multiplex the
 client-facing connection too, not just the backend one:
@@ -96,8 +96,8 @@ sustained over 5-minute runs:
 
 | Both hops | Sustained | Per minute | Mean latency |
 |---|---|---|---|
-| **TLS + HTTP/2** | ~24,500 req/s | 1.47 million | ~3.2 ms |
-| **Cleartext HTTP/2 (h2c)** | ~32,000 req/s | 1.92 million | ~3.9 ms |
+| **TLS + HTTP/2** | ~24,500 req/s | 1.47 million | ~6.7 ms |
+| **Cleartext HTTP/2 (h2c)** | ~32,000 req/s | 1.92 million | ~6.7 ms |
 
 Dropping encryption from both hops is worth roughly **30% more throughput**. A 30-minute
 endurance run on the cleartext path also confirmed memory stays flat, well under 50 MB, for as

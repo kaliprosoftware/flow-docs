@@ -1,11 +1,21 @@
 # Operations
 
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
-> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Making a decision?** See [Choose your setup](../data-plane/choose-your-setup.md)
 > **Know what to expect?** See [How Flow Behaves](behavior.md)
-> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [TLS and HTTP/2](../data-plane/tls-and-http2.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 
-Running Flow in production: process management, zero-downtime upgrades, sizing and capacity. For what Flow writes and where, see [Logging](logging.md).
+Running Flow in production. This page covers starting and stopping.
+
+| I want to | Read |
+|---|---|
+| Upgrade without dropping connections | [Zero-downtime upgrades](upgrades.md) |
+| Decide how large a machine Flow needs | [Sizing and capacity](sizing.md) |
+| Know what Flow writes, and where | [Logging](logging.md) |
+| Monitor Flow with Prometheus | [Metrics](metrics.md) |
+| Solve a problem, by status code | [Troubleshooting](troubleshooting.md) |
+| Know what Flow does when something fails | [How Flow Behaves](behavior.md) |
+| Install or renew a license | [Licensing](license.md) |
 
 ## Running
 
@@ -13,8 +23,8 @@ Running Flow in production: process management, zero-downtime upgrades, sizing a
 flow --config-kdl /etc/flow/config.kdl --license-file /etc/flow/license.json
 ```
 
-Flow refuses to start without a valid, unexpired license file — checked before anything else,
-before any listener opens. See [Licensing](license.md) for where Flow looks for it
+Flow refuses to start without a valid, unexpired license file. It is checked after the
+configuration is read and before any listener opens. See [Licensing](license.md) for where Flow looks for it
 (`--license-file`, the `FLOW_LICENSE_FILE` env var, or a default path) and what happens as it
 approaches expiration. In a container/orchestrator, `FLOW_LICENSE_FILE` set once in the
 deployment spec is usually more convenient than repeating the flag.
@@ -75,7 +85,7 @@ Flow reacts to three signals:
 |---|---|
 | `SIGTERM` | Graceful stop. Flow stops accepting new connections immediately, then waits for the **shutdown timeout** (25 seconds by default) so running requests can finish, then exits. It waits the whole time even if no requests are in flight. |
 | `SIGINT` (Ctrl-C) | Fast stop. Flow exits without draining. |
-| `SIGQUIT` | Hands the listening sockets to a new process during an upgrade. See below. |
+| `SIGQUIT` | Hands the listening sockets to a new process during an [upgrade](upgrades.md). |
 
 Set the timeout in the [`system` block](../configuration/system.md):
 
@@ -105,73 +115,6 @@ If you cannot raise the limit, lower `shutdown-timeout-secs` instead: `5` fits D
 
 ---
 
-## Zero-downtime upgrades
-
-Flow can hand its listening sockets to a new process without dropping a connection. In-flight
-requests on the old process have the [shutdown timeout](#stopping-flow) to finish while the new one starts serving immediately.
-
-> Graceful upgrade uses file-descriptor passing over a Unix socket and is **Linux only**.
-
-### Setup
-
-```kdl
-system {
-    upgrade-socket "/tmp/flow-upgrade.sock"
-}
-```
-
-Note that `upgrade` itself is **not** a config file setting — it must be passed on the CLI.
-
-### The handoff
-
-The upgrade is a three-step handshake. Missing the third step is the most common mistake.
-
-```bash
-# 1. The old instance is already running. Find its PID.
-pgrep -f 'flow.*config.kdl'
-
-# 2. Start the new instance with --upgrade.
-#    It connects to the upgrade socket and waits for the sockets to be handed over.
-flow --config-kdl /etc/flow/config.kdl --upgrade &
-
-# 3. Signal the old instance to hand over.
-#    Do this promptly — the new process only waits about 6 seconds.
-kill -SIGQUIT <old_pid>
-```
-
-On receiving `SIGQUIT`, the old process sends its listening file descriptors over the
-upgrade socket, then gracefully drains and exits. The new process picks them up and takes
-over.
-
-### If it doesn't work
-
-```
-ERROR transfer_fd: No incoming socket transfer, sleep 1s and try again
-ERROR transfer_fd: Giving up reading socket from: /tmp/flow-upgrade.sock, error: EAGAIN
-```
-
-This means the new process waited for the sockets and nobody sent them — **you didn't send
-`SIGQUIT` to the old process**, or you sent it too late. Repeat the sequence and send the
-signal within the ~6-second window.
-
-Also note:
-
-- **Signal the `flow` process itself.** If Flow is wrapped by a launcher script, `SIGQUIT`
-  must reach the `flow` process, not the wrapper.
-- **Linux only.** The file-descriptor transfer will not work on macOS.
-
-### Docker
-
-The graceful upgrade works by **replacing the running process** while keeping its listening
-sockets open. That assumes a long-lived host process, which sits awkwardly inside a container
-whose lifecycle is tied to PID 1 — when the old process exits, the container goes with it.
-
-In containers, don't use `--upgrade`. **Roll the container instead**: start a new one, shift
-traffic to it behind a load balancer, then retire the old one. That achieves the same
-zero-downtime result using the orchestration you already have.
-
----
-
 ## Logging
 
 Flow logs to stdout by default. Set the level with `--log-level` or
@@ -191,66 +134,6 @@ worth doing if you are also using `daemonize` (see [above](#running-in-the-backg
 
 ---
 
-
-## Sizing and capacity
-
-Set `threads-per-service` to your **core count**. Hyperthreading does not help CPU-bound
-proxy work.
-
-```kdl
-system {
-    threads-per-service 2   // for a 2-core machine
-}
-```
-
-### Always run with headroom
-
-Flow is CPU-bound, and past its ceiling it degrades gracefully: the achieved rate flattens into
-a plateau and latency rises smoothly, rather than requests failing. That is forgiving, but it
-also means there is no error to warn you. The only signs are rising latency and a widening gap
-between the rate offered and the rate delivered.
-
-Two operational rules follow from it:
-
-- **Provision below the ceiling, not at it.** Leave real headroom, and scale out before you get
-  close to your own measured ceiling.
-- **Alert on CPU headroom and on high percentiles (p99/p99.9), not on success rate or median
-  latency.** Requests keep succeeding past the ceiling, so a success-rate alert will not fire;
-  watch idle CPU and the tail.
-
-**Measure your own workload** rather than relying on published figures — and run each test for
-at least 10–15 minutes, because shorter runs overstate capacity.
-
-See **[Performance](../performance/README.md)** for what happens past the ceiling, the capacity figures per
-configuration, and guidance on benchmarking your own setup. Scaling guidance — adding cores,
-and running multiple instances behind a load balancer — is there too.
-
----
-
 ## Detecting failing backends
 
-Flow can find failing backends in two ways: active health checking, which probes each backend on a timer and catches backends that are down, and circuit breaking, which watches real request outcomes and catches backends that are up but failing. Use both for defense in depth. See [Health checking](../policies/health-checking.md) and [Circuit breaker](../policies/circuit-breaker.md) for the configuration and tuning.
-
-Operationally, alert when Flow starts returning 502s, and track the delivered request rate and error rate in the [metrics](metrics.md). For what Flow does when every backend is affected, see [How Flow Behaves](behavior.md#upstream-failures).
-
-## Troubleshooting
-
-### 502s on a connector with `proto="h2-only"`
-
-`h2-only` requires the backend hop to be HTTP/2. If the backend does not negotiate HTTP/2
-over TLS — it only speaks HTTP/1.1, TLS is misconfigured, or something between Flow and the
-backend strips the `h2` ALPN — Flow returns **502** rather than silently proxying over
-HTTP/1.1, and logs:
-
-```
-connector is h2-only but upstream negotiated HTTP/1.1 — refusing to proxy over H1
-```
-
-To resolve, pick one:
-
-- **The backend should be HTTP/2** — fix it so it advertises `h2` in its TLS ALPN, then the
-  connector works as configured.
-- **HTTP/1.1 is acceptable for this backend** — change the connector to `proto="h2-or-h1"`,
-  which uses HTTP/2 when the backend supports it and HTTP/1.1 otherwise.
-- **The backend speaks cleartext HTTP/2** — use `proto="h2-only" allow-h2c=true` and no
-  `tls-sni` (see [Configuration](../configuration/README.md)).
+Turn on [active health checking](../policies/health-checking.md), and alert when Flow starts returning 502s. [Metrics queries](metrics-queries.md) shows how to tell errors from your backend and from Flow apart, and [How Flow Behaves](behavior.md#upstream-failures) what clients receive.

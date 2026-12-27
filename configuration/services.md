@@ -28,6 +28,7 @@ services {
         }
         path-control { ... }  // optional: filters applied to every route
         cors { ... }          // optional: CORS policy for the whole service
+        logging { ... }       // optional: one record per request
         forwarded { ... }     // optional: X-Forwarded-* control (default: all on)
     }
 }
@@ -45,7 +46,8 @@ what each one is for and how they fit together.
 | `connectors` | **yes** (inside each route) | The backends a route forwards to, with load balancing, discovery, health checking, circuit breaking and upstream TLS. Declared *inside* a `route`, not directly under the service. | [Connectors](connectors.md) |
 | `path-control` | no | Request/response filters (policies). At the **service** level they apply to every route; a route can also declare its own. | [Policies](../policies/README.md) |
 | `cors` | no | Cross-origin policy. Set once on the service, or per route. | [CORS](../policies/cors.md) |
-| `forwarded` | no | Which `X-Forwarded-*` headers Flow writes upstream, and whether it strips forged incoming ones. | [Forwarded headers](system.md#forwarded-headers-written-to-upstream) |
+| `logging` | no | Writes one record per request, for every route of the service. A route can also declare its own. | [File log](../policies/file-log.md) |
+| `forwarded` | no | Which `X-Forwarded-*` headers Flow writes upstream, and whether it strips forged incoming ones. All on by default. | [Forwarded headers](system.md#forwarded-headers-written-to-upstream) |
 
 A minimal service is just `listeners` + `routes` (and each route needs `connectors`); everything
 else is optional. How often each item may appear is in the
@@ -57,9 +59,8 @@ These are set directly on the service, alongside its blocks.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `route-cache-dynamic-capacity` | 10000 | Max entries in this service's dynamic route cache. Only routes with regex or complex matchers use this cache — prefix-only routes use a separate static index. Increase if you have a large number of distinct request paths and observe cache evictions in the metrics. For most deployments the default is sufficient. |
+| `route-cache-dynamic-capacity` | 10000 | Max entries in this service's cache of routing decisions. Not used when no route in the service has a path matcher. Requests that are not in the cache are still routed correctly. For most deployments the default is sufficient. |
 | `keepalive-timeout-secs` | 60 | How long an idle **downstream** (client) H1 connection is held open waiting for the next request. `0` means no cap — defer entirely to the client's `Keep-Alive` header. No effect on H2 connections. |
-| `forwarded` | all on | Which `X-Forwarded-*` headers Flow writes to the upstream, and whether it strips forged incoming ones. See [Forwarded headers written to upstream](system.md#forwarded-headers-written-to-upstream). |
 
 > **Service names must be unique**, and each name is carried to runtime — it appears in the
 > debug `Route matched` log and is the `service` label on metrics. See the

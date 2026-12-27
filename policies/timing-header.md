@@ -12,7 +12,7 @@ path-control {
 }
 ```
 
-It takes no options.
+It takes no options. The headers are added to responses from your backend and to cached copies of them, not to responses that Flow writes itself.
 
 ## What you get
 
@@ -31,7 +31,7 @@ owns:
 
 - **`X-Upstream-Duration-Us` is large** → your backend is slow. Flow is waiting on it.
 - **`X-Flow-Duration-Us` is large** → the time is going into Flow's own work: routing,
-  policies, TLS, or a policy waiting on an external service.
+  policies, or a policy waiting on an external service.
 
 In a healthy setup `X-Flow-Duration-Us` is tens of microseconds and `X-Upstream-Duration-Us`
 dominates.
@@ -40,8 +40,7 @@ The two headers do not add up to the whole request. Two things are in neither nu
 to get a connection to your backend (reusing a pooled connection is fast, but opening a new
 TCP or TLS connection can take milliseconds), and the time to send the response to the client.
 If a request feels slower than the headers explain, a new backend connection on that request
-is the usual cause: check that connections are being reused. If Flow's own number is large, look at how many policies the route runs and whether
-TLS is enabled on both hops.
+is the usual cause: check that connections are being reused. If Flow's own number is large, look at which policies the route runs.
 
 ## Trying it out
 
@@ -77,8 +76,7 @@ to gate it is **disclosure, not performance**: `X-Flow-Duration-Us` / `X-Upstrea
 expose your internal latency to whoever receives the response. Enable it where that's fine
 (internal services, debugging) and leave it off on responses to untrusted clients.
 
-For ongoing latency *monitoring*, prefer aggregate percentiles measured at your load balancer
-or client rather than reading a header per request.
+For ongoing latency *monitoring*, use the [metrics endpoint](../operations/metrics.md) rather than reading a header per request.
 
 ## Related
 

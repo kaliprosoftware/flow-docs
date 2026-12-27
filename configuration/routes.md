@@ -68,9 +68,9 @@ Renaming a route later is a config change like any other.
 
 ### `allowed-methods` (required)
 
-Every route must list the HTTP methods it accepts. A request with a method that isn't
-listed does not match the route (and returns **502** if nothing else matches). Method names
-are case-insensitive; non-standard methods like `PURGE` work.
+Every route must list the HTTP methods it accepts. If no matching route
+allows the request's method, Flow answers **405**. Method names are case-insensitive. Only the nine standard
+methods can be listed: see [Methods](routing.md#methods).
 
 ### `allowed-protocols` (required)
 
@@ -205,7 +205,7 @@ downstream-read-timeout "None"   // WebSocket — unbounded
 downstream-read-timeout 3600     // generous-but-bounded (1 hour)
 ```
 
-`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../traffic/non-rest.md)
+`0` is rejected. No-op on HTTP/2 downstream connections. See [Streaming and WebSocket](../data-plane/streaming-and-websocket.md)
 for full SSE and WebSocket configuration examples.
 
 ### `downstream-write-timeout` (optional)
@@ -221,7 +221,7 @@ Controls the downstream H1 write timeout for this route. There is **no write tim
 downstream-write-timeout 30    // drop clients that stall for > 30 s on a write
 ```
 
-`0` is rejected. No-op on HTTP/2 downstream connections. See [Non-REST Protocols](../traffic/non-rest.md)
+`0` is rejected. No-op on HTTP/2 downstream connections. See [Streaming and WebSocket](../data-plane/streaming-and-websocket.md)
 for streaming protocol configuration examples.
 
 ### Choosing timeouts by traffic type
@@ -353,4 +353,4 @@ services {
 }
 ```
 
-For TLS from gRPC clients, give the listener a certificate and key (`cert-path`, `key-path`), keep `offer-h2=true`, and use `allowed-protocols "grpcs"`. For TLS to the backend, use `proto="grpcs"` with `tls-sni` on the connector. See [Non-REST Protocols](../traffic/non-rest.md) for the SSE, WebSocket, and gRPC details.
+For TLS from gRPC clients, give the listener a certificate and key (`cert-path`, `key-path`), keep `offer-h2=true`, and use `allowed-protocols "grpcs"`. For TLS to the backend, use `proto="grpcs"` with `tls-sni` on the connector. See [gRPC](../data-plane/grpc.md) for the SSE, WebSocket, and gRPC details.

@@ -22,13 +22,13 @@ For what changed in each build, see the [Changelog](changelog.md).
 | Capability | Status | Notes |
 |---|---|---|
 | API gateway | Available | Routing, load balancing, authentication, rate limiting, transformation, caching, and observability — the foundation for everything below. Further API gateway capabilities are marked Planned in the sections below. |
-| LLM gateway | Planned | Flow carries LLM traffic today ([LLM gateway](llm/README.md)); planned: token-aware rate limiting and spend limits, guardrails, model routing, provider fallover, AI response caching. |
-| Model management | Planned | [Model catalogue](discovery/model-catalogue.md) — the organization's central list of the models it has purchased, with control over which teams and people may use which, and a record of how much each has used. Routing, fallover, spend limits and rate limits refer to it. |
-| MCP gateway | Planned | Flow carries MCP traffic today ([MCP gateway](mcp/README.md)); planned: tool-level access control and rate limits, MCP-aware guardrails. |
-| MCP server registry | Planned | [MCP registry](discovery/mcp-registry.md) — where teams register their MCP servers for discovery and governance. |
-| Agent gateway | Planned | Flow carries agent (A2A) traffic today ([Agent gateway](agents/README.md)); planned: iteration budgets and task correlation across agent delegations. |
-| Agent registry | Planned | [Agent registry](discovery/agent-registry.md) — where teams register their agents for discovery and governance. |
-| Skills registry | Planned | [Skills registry](discovery/skills-registry.md) — discover and govern the skills available across your platform. |
+| LLM gateway | Planned | Flow carries LLM traffic today ([LLM gateway](ai-gateway/llm.md)); planned: token-aware rate limiting and spend limits, guardrails, model routing, provider failover, AI response caching. |
+| Model management | Planned | [Model catalogue](ai-gateway/discovery/model-catalogue.md) — the organization's central list of the models it has purchased, with control over which teams and people may use which, and a record of how much each has used. Routing, failover, spend limits and rate limits refer to it. |
+| MCP gateway | Planned | Flow carries MCP traffic today ([MCP gateway](ai-gateway/mcp.md)), with [rate limits per tool](ai-gateway/put-flow-in-front-of-an-mcp-server.md) for clients that use MCP 2026-07-28 or later; planned: tool-level access control, MCP-aware guardrails. |
+| MCP server registry | Planned | [MCP registry](ai-gateway/discovery/mcp-registry.md) — where teams register their MCP servers for discovery and governance. |
+| Agent gateway | Planned | Flow carries agent (A2A) traffic today ([Agent gateway](ai-gateway/agents.md)); planned: iteration budgets and task correlation across agent delegations. |
+| Agent registry | Planned | [Agent registry](ai-gateway/discovery/agent-registry.md) — where teams register their agents for discovery and governance. |
+| Skills registry | Planned | [Skills registry](ai-gateway/discovery/skills-registry.md) — discover and govern the skills available across your platform. |
 
 ## Routing and load balancing
 
@@ -47,18 +47,18 @@ For what changed in each build, see the [Changelog](changelog.md).
 
 | Capability | Status | Notes |
 |---|---|---|
-| HTTP/1.1 and HTTP/2, client side and upstream | Available | [Protocols](traffic/transport.md) |
-| Cleartext HTTP/2 (h2c) to upstreams | Available | [Protocols](traffic/transport.md) |
-| gRPC over cleartext HTTP/2 (unary and streaming) | Available | [Non-REST Protocols](traffic/non-rest.md) |
-| gRPC over TLS from clients (TLS terminated at Flow) | Available | [Non-REST Protocols](traffic/non-rest.md#grpcs-tls) |
-| gRPC over TLS to the backend | Available | [Non-REST Protocols](traffic/non-rest.md#tls-from-flow-to-the-backend) |
-| gRPC-native error responses for errors Flow produces | Available | [Non-REST Protocols](traffic/non-rest.md#errors-flow-produces-on-a-grpc-route) |
+| HTTP/1.1 and HTTP/2, client side and upstream | Available | [TLS and HTTP/2](data-plane/tls-and-http2.md) |
+| Cleartext HTTP/2 (h2c) to upstreams | Available | [TLS and HTTP/2](data-plane/tls-and-http2.md) |
+| gRPC over cleartext HTTP/2 (unary and streaming) | Available | [gRPC](data-plane/grpc.md) |
+| gRPC over TLS from clients (TLS terminated at Flow) | Available | [gRPC](data-plane/grpc.md#every-combination-of-tls) |
+| gRPC over TLS to the backend | Available | [gRPC](data-plane/grpc.md#every-combination-of-tls) |
+| gRPC-native error responses for errors Flow produces | Available | [gRPC](data-plane/grpc.md#errors-flow-produces-on-a-grpc-route) |
 | gRPC-Web (browser clients calling gRPC backends) | Planned | |
 | gRPC health checking for backends | Planned | Active health checks send an HTTP request today. A backend that reports health only through the standard gRPC health service cannot be probed. See [Health checking](policies/health-checking.md). |
-| Event-aware policies for SSE and NDJSON streams | Planned | Policies see the request and the response headers today, not the individual events or lines of a stream. See [Non-REST Protocols](traffic/non-rest.md). |
-| PROXY protocol (real client address from a TCP load balancer) | Planned | Flow uses the connection's peer address, an `X-Forwarded-For` header or a named header today. See [Protocols](traffic/transport.md#client-address-behind-a-tcp-load-balancer). |
-| Server-Sent Events (SSE) | Available | [Non-REST Protocols](traffic/non-rest.md) |
-| WebSocket passthrough | Preview | The upgrade passes through; not yet validated against real WebSocket clients. See [Non-REST Protocols](traffic/non-rest.md). |
+| Event-aware policies for SSE and NDJSON streams | Planned | Policies see the request and the response headers today, not the individual events or lines of a stream. See [Streaming and WebSocket](data-plane/streaming-and-websocket.md). |
+| PROXY protocol (real client address from a TCP load balancer) | Planned | Flow uses the connection's peer address, an `X-Forwarded-For` header or a named header today. See [Real client IP](configuration/system.md#client-address-behind-a-tcp-load-balancer). |
+| Server-Sent Events (SSE) | Available | [Streaming and WebSocket](data-plane/streaming-and-websocket.md) |
+| WebSocket passthrough | Preview | Works with the WebSocket client built into Node.js. See [Streaming and WebSocket](data-plane/streaming-and-websocket.md). |
 | HTTP/3 (QUIC) | Planned | |
 | gRPC transcoding (REST and JSON clients calling gRPC backends) | Evaluating | |
 
@@ -108,8 +108,8 @@ For what changed in each build, see the [Changelog](changelog.md).
 | Timing headers | Available | [Timing header](policies/timing-header.md) |
 | Prometheus metrics endpoint | Available | [Metrics](operations/metrics.md) |
 | Per-backend and per-policy metrics | Planned | Includes cache hit and miss counters and authentication failures |
-| Published figures for Flow's own added latency | Planned | The [Performance](performance/README.md#what-the-latency-numbers-include) figures are end-to-end and include the backend. Isolating Flow's own share needs the per-request timing the metrics endpoint now provides. |
-| TLS, authentication (basic/bearer), and a source CIDR allowlist for the metrics endpoint | Available | [Metrics](operations/metrics.md#securing-the-endpoint) |
+| Published figures for Flow's own added latency | Available | [Performance](performance/README.md#flows-own-added-latency) |
+| TLS, authentication (basic/bearer), and a source CIDR allowlist for the metrics endpoint | Available | [Metrics](operations/metrics-security.md#securing-the-endpoint) |
 | mTLS client-cert verification for the metrics endpoint | Planned | |
 | Structured per-request access logs (file, stdout, stderr) | Available | [File-log](policies/file-log.md) |
 | Structured access logs to external sinks (HTTP, Kafka, syslog) | Planned | |
@@ -131,7 +131,7 @@ For what changed in each build, see the [Changelog](changelog.md).
 | Capability | Status | Notes |
 |---|---|---|
 | Single configuration file with validation before start | Available | [CLI](configuration/cli.md) |
-| Zero-downtime upgrade | Available | [Operations](operations/README.md) |
+| Zero-downtime upgrade | Available | [Zero-downtime upgrades](operations/upgrades.md) |
 | Reload configuration without replacing the process | Planned | A configuration change needs a restart or an upgrade today. See [Configuration changes](operations/behavior.md#configuration-changes). |
 | TLS certificate rotation without replacing the process | Planned | Listener certificates are read at startup. See [Configuration changes](operations/behavior.md#configuration-changes). |
 | Exit as soon as connections drain on shutdown | Planned | Flow waits the whole shutdown timeout today. See [Operations](operations/README.md#stopping-flow). |

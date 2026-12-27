@@ -16,13 +16,14 @@ listeners {
 |---|---|
 | `cert-path` | PEM certificate. Enables TLS on this listener. |
 | `key-path` | PEM private key. Required with `cert-path`. |
-| `offer-h2` | Offer HTTP/2 to clients on this listener. Works with or without TLS. |
+| `offer-h2` | Offer HTTP/2 to clients on this listener. Default: `true` with TLS, `false` without. |
 
-Unix domain sockets are also supported.
+The node name can also be the path of a Unix domain socket. Such a listener takes no attributes, so it has no TLS
+and no HTTP/2.
 
 ### Listener addresses must be unique and bindable
 
-- **No two listeners may share an address**, whether in one service or in different services.
+- **No two TCP listeners may share an address**, whether in one service or in different services.
   Two TCP addresses clash when they have the same port and the same IP, or when either one is a
   wildcard (`0.0.0.0` or `::`) on that port. A clash is rejected when the config loads, and the
   error names both services and the line of the first listener:
@@ -34,8 +35,8 @@ Unix domain sockets are also supported.
 
   The same port on different specific IP addresses (for example `127.0.0.1:8080` and
   `10.0.0.1:8080`) does not clash.
-- **Every listener must be bindable when Flow starts.** Before starting, Flow tries to bind each
-  listener address. If any fails (the port
+- **Every TCP listener must be bindable when Flow starts.** Before starting, Flow tries to bind each
+  address. If any fails (the port
   is in use, the IP address does not exist on the host, or the port needs privileges), Flow does not
   start and lists every failure:
 
@@ -85,12 +86,12 @@ a TLS listener, these are your options:
 
 | Plain listener | TLS listener | Valid | What you get |
 |---|---|---|---|
-| *(omit `offer-h2`)* | *(omit `offer-h2`)* | ✅ | Plain: HTTP/1.1 · TLS: HTTPS/1.1 |
-| *(omit `offer-h2`)* | `offer-h2=true` | ✅ | Plain: HTTP/1.1 · TLS: HTTP/2, falling back to HTTPS/1.1 |
+| *(omit `offer-h2`)* | *(omit `offer-h2`)*, or `offer-h2=true` | ✅ | Plain: HTTP/1.1 · TLS: HTTP/2, falling back to HTTPS/1.1 |
+| *(omit `offer-h2`)* | `offer-h2=false` | ✅ | Plain: HTTP/1.1 · TLS: HTTPS/1.1 |
 | `offer-h2=true` | *(either)* | ❌ | Rejected at load — see rule 2 |
 
 **In short: the TLS listener may set `offer-h2` freely; the plain listener may not, so long as
-they share a service.** The second row is usually what you want:
+they share a service.** The first row is usually what you want:
 
 ```kdl
 listeners {

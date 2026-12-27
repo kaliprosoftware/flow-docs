@@ -45,15 +45,15 @@ flag you explicitly passed - the flag always takes priority.
 
 ## What Flow checks and in what order
 
-When Flow starts, it validates the license **before opening any listener** - before it does
-anything else with your configuration:
+When Flow starts, it reads your configuration, then validates the license **before opening any
+listener**. `--validate-configs` makes the same check, so a CI job needs a license file too.
 
 1. **The file exists and is readable.** No file at the resolved path → Flow refuses to start.
 2. **It's in the expected format.** Malformed or unreadable → refuses to start.
 3. **It's a format this Flow build recognizes.** An unrecognized license format → refuses to
    start (this exists so a future format change fails clearly rather than being silently
    misread).
-4. **It's genuine and unaltered.** If the file has been changed in any way since it was
+4. **It's genuine and unaltered.** If any value has been changed since the license was
    issued - even a single character in the expiration date - Flow detects this and refuses to
    start.
 5. **It hasn't expired.** Flow checks the license's expiration date plus its grace period (see
@@ -91,19 +91,21 @@ then.
 
 The expiration date starts at midnight in the local time of the server Flow runs on.
 
-To apply a renewed license, restart Flow or run a [zero-downtime upgrade](README.md).
+To apply a renewed license, restart Flow or run a [zero-downtime upgrade](upgrades.md).
 
 ## Common problems
 
-**"license file at ... could not be read"** - the file doesn't exist at the path Flow resolved.
+**"could not read license file at ..."** - the file doesn't exist at the path Flow resolved, or Flow may not read it.
 Double check which of the three locations above you expected Flow to use and that the path is
 correct for wherever Flow is actually running from (a relative default path depends on the
 current working directory).
 
 **"license signature verification FAILED"** - Flow could not confirm the file is genuine and
-unaltered. This happens if the file was edited, reformatted, corrupted in transit, or
-truncated - even a change that looks harmless (like re-saving it with different spacing) can
-trigger this. Get a fresh copy of the file rather than trying to fix it by hand.
+unaltered. This happens if a value in the file was edited or corrupted in transit. Get a fresh
+copy of the file rather than trying to fix it by hand.
+
+**"license file at ... is not valid JSON"** - the file is incomplete or is not a license file. Get a
+fresh copy.
 
 **"license expired on ..."** - self-explanatory. Contact whoever issued your license for a
 renewal.

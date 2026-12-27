@@ -34,40 +34,40 @@ All keys are optional. The example above shows explicit values; omitting a key u
 
 | Key | Default | Description |
 |---|---|---|
-| `ttl-secs` | `60` | How long a cached entry lives, in seconds |
+| `ttl-secs` | `60` | How long a cached entry lives, in seconds. It always decides: Flow does not read `max-age` or `Expires` from the backend. |
 | `max-body-bytes` | `1048576` (1 MiB) | Maximum response body size to cache; larger responses pass through uncached |
-| `max-capacity-bytes` | `104857600` (100 MiB) | Maximum total memory used by the cache store for this route |
+| `max-capacity-bytes` | `104857600` (100 MiB) | Maximum memory for the stored responses of this route. When it is full, Flow keeps the entries that are used most. |
 | `cache-status-codes` | `200` | One or more HTTP status codes eligible for caching, written as separate integer arguments: `cache-status-codes 200 201 204`. `1xx`, `206` and `304` cannot be listed; see [Status codes that cannot be cached](#status-codes-that-cannot-be-cached) |
 | `allowed-methods` | `"GET"` | One or more HTTP methods eligible for cache lookup and storage, written as separate string arguments: `allowed-methods "GET" "HEAD"`. `HEAD` is opt-in; see [Responses to think about](#responses-to-think-about-before-caching) |
 | `key-headers` | _(none)_ | One or more request header names to include in the cache key, written as separate string arguments: `key-headers "Accept-Language" "X-Tenant-Id"` |
 | `identity-from` | `"none"` | Scope the cache key to a per-identity namespace (see [Identity isolation](#identity-isolation)) |
-| `cache-content-types` | _(none — allow all)_ | Allowlist of content-type prefixes to cache. When set, only responses whose `Content-Type` starts with one of the listed values are stored. Values are matched case-insensitively before any `;` parameter: `cache-content-types "application/json" "text/plain"` |
+| `cache-content-types` | _(none — allow all)_ | The content types to cache. When set, only responses with one of these types are stored: `cache-content-types "application/json" "text/plain"`. Write the full type without parameters: `"application/json"` also matches `application/json; charset=utf-8`, but `"application/"` matches nothing. Upper and lower case are the same. |
 
 ## Cache status
 
-Every response from a cached route includes `X-Cache-Status`:
+A response from the cache or the backend carries `X-Cache-Status`:
 
 | Value | Meaning |
 |---|---|
 | `HIT` | Response served from cache — backend was not contacted |
-| `MISS` | Response from backend — now stored in cache |
+| `MISS` | Response from the backend. Flow stores it if it [can be stored](#bypass-conditions). |
 | `BYPASS` | Cache bypassed for this request (see [Bypass conditions](#bypass-conditions)) |
 
-A `HIT` carries a `Content-Length` for the stored body (whether or not the backend sent one, since a backend may stream a response in chunks), so a client can reuse its connection after a hit. An `Age` header is injected on `HIT`, indicating how many seconds ago Flow received this
-response from the upstream. On `MISS` and `BYPASS` there is no `Age` header — any `Age` the
-upstream sent is stripped before storage (see [Headers stripped before storage](#headers-stripped-before-storage)).
+A `HIT` carries a `Content-Length` for the stored body (whether or not the backend sent one, since a backend may stream a response in chunks), so a client can reuse its connection after a hit. A `HIT` also has an `Age` header: how old the response is, in seconds. If the backend sent an `Age` itself, for example because it has its own cache, Flow adds to it. On `MISS` and `BYPASS`, the backend's own `Age` passes through unchanged.
 
 ## Cache key
 
-The default cache key is `<METHOD> <path><query>`. When `key-headers` are configured, the
-values of those headers are appended in declaration order.
+Two requests share an entry when they have the same method, path and query, and the same values for the `key-headers`, if you set any. With [`identity-from`](#identity-isolation), the identity must be the same too.
+
+- **The path** is compared after Flow has cleaned it up: `/a//b/` and `/a/b` share an entry.
+- **The query** is compared as it was sent: `?a=1&b=2` and `?b=2&a=1` are two entries.
+- **The host is not part of the key.** If your backend answers differently for each host, give each host its own [route](../configuration/routing.md). Each route has its own cache.
 
 ### Vary
 
 When the upstream response includes a `Vary` header, Flow automatically includes the values of
 the named request headers in the cache key. Each distinct combination of Vary header values is
-stored as a separate entry. The variant index is bounded at 64 entries per URL; older variants
-are evicted first.
+stored as a separate entry, and all of them count toward `max-capacity-bytes`.
 
 `Vary: *` means the response is never reusable — Flow does not cache these responses.
 
@@ -154,39 +154,30 @@ upstream responses. The identity comes from [Token authentication](token-auth.md
 | `identity-from` value | Identity source |
 |---|---|
 | `"none"` (default) | Shared key space — no isolation |
-| `"client-id"` | `ctx.identity.client_id` — set by `token-auth` via `client-id-claim` |
-| `"tenant-id"` | `ctx.identity.tenant_id` — set by `token-auth` via `tenant-id-claim` |
+| `"client-id"` | The client, which `token-auth` reads from its `client-id-claim` |
+| `"tenant-id"` | The tenant, which `token-auth` reads from its `tenant-id-claim` |
 | `"header:<name>"` | Value of a named request header (e.g. `"header:x-consumer-id"`) |
-| `"claim:<path>"` | A JWT claim value by literal name or JSON Pointer path (e.g. `"claim:sub"` or `"claim:/org/id"`) |
+| `"claim:<path>"` | Any claim of the token (e.g. `"claim:sub"` or `"claim:/org/id"`). Needs `expose-claims=true` on `token-auth`. |
 
-When `identity-from` is anything other than `"none"` and the identity source cannot be resolved,
-the request BYPASSes the cache. Flow logs a warning on the first occurrence.
+If a request doesn't have the identity, for example because the token lacks the claim, it goes to the backend and is not cached (`BYPASS`). Flow logs one warning when a token has no client or tenant, or when `claim:` is used without `expose-claims=true`.
 
 ### Nested JWT claims
 
-`claim:<path>` supports JSON Pointer paths (RFC 6901) for nested claims:
+`claim:` takes the name of a claim, or a path to a claim inside an object:
 
-| Syntax | Meaning |
+| You write | Flow reads |
 |---|---|
-| `"claim:sub"` | Flat literal key `claims["sub"]` |
-| `"claim:https://myapp.com/org_id"` | Flat literal key — URI-style names containing `/` are literals, not pointers |
-| `"claim:/org/id"` | One level deep: `claims["org"]["id"]` |
-| `"claim:/context/tenant/id"` | Two levels deep: `claims["context"]["tenant"]["id"]` |
-| `"claim:/org~1division"` | Key with `/` in name: `claims["org/division"]` (`~1` → `/`) |
-| `"claim:/user~0role"` | Key with `~` in name: `claims["user~role"]` (`~0` → `~`) |
-| `"claim:/a~01b"` | Key with literal `~1` in name: `claims["a~1b"]` — `~1` applied before `~0` (RFC 6901 §3) |
+| `"claim:sub"` | The claim `sub` |
+| `"claim:https://myapp.com/org_id"` | The claim with exactly this name |
+| `"claim:/org/id"` | `id` inside `org` |
 
-`claim:` requires `expose-claims true` on the `token-auth` plugin. Without it `raw_claims` is
-not populated and every request BYPASSes.
+For all the rules, such as names that contain `/`, see [Names of claims](rate-limiting.md#names-of-claims).
 
 ### Tenant vs user isolation
 
 - `"tenant-id"` — all users in the same tenant share a cache namespace. Efficient for
   multi-tenant APIs that return the same data to all users in a tenant.
 - `"client-id"` — each user has their own namespace. Use when the upstream returns per-user data.
-
-`client-id`, `tenant-id`, and `claim:` are **inert** until `token-auth` runs on the same route
-and populates `ctx.identity`. On a route with no auth plugin, every request will BYPASS.
 
 ---
 
@@ -214,7 +205,7 @@ Internet
 
 ## Related
 
-- [Token authentication](token-auth.md) — required upstream of `identity-from "client-id"`, `"tenant-id"`, and `"claim:"`; configures which claims map to `client_id` and `tenant_id`
+- [Token authentication](token-auth.md) — required upstream of `identity-from "client-id"`, `"tenant-id"`, and `"claim:"`; configures which claims say who the client and the tenant are
 - [Rate limiting](rate-limiting.md) — use alongside `cache-response` to protect cached routes from abuse; `key-from "client-id"` uses the same identity set by `token-auth`
 - [Timing header](timing-header.md) — recomputed fresh on a hit, never replayed from the original miss
 - [Policies](README.md)

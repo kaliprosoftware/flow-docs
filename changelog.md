@@ -2,12 +2,46 @@
 
 ---
 
-## Unreleased
+## v0.3.0
+
+### Before you upgrade
+
+- **[Rate limiting](policies/rate-limiting.md#set-max-buckets):** `max-buckets` is now required, except with `key-from="uri-group"`. Flow refuses to start without it, so add it to your `rate-limit` filters first. Before, the default was 1, and with more than one client the limit could stop working without a message.
 
 ### New features
 
 - **[Control plane](control-plane/README.md)** (preview): a separate program that shows all your Flow instances in one place. Connect Flow to it with a [`control-plane`](configuration/system.md#control-plane) block in `system`. Off by default, and traffic never depends on it.
 - **[Request counts](control-plane/request-counts.md)** (preview): how many requests each group of Flow instances served, per hour and day, in six kinds, and the messages and events inside WebSocket, gRPC and Server-Sent Events streams. On a page, as CSV and through an [API](control-plane/api.md).
+- **[Connectors](configuration/connectors.md#multiple-backends):** a route can have several hostnames and several IP addresses as backends, in any order. Flow refreshes each hostname separately and always keeps the IP addresses. Before, Flow refused to start, or never used an IP address that came before a hostname.
+
+### Fixed
+
+- **[IP restriction](policies/ip-restriction.md):** IPv4 ranges now match IPv4 clients that connect to an IPv6 listener (`[::]`). Before, a `deny` range let them through and an `allow` range rejected them. `trusted-proxies` and the `allow` list of the metrics endpoint had the same problem. A range such as `::/0` now covers IPv6 clients only: add `0.0.0.0/0` for every IPv4 client.
+- **[Real client IP](configuration/system.md#real-client-ip):** with `real-ip-source "xff"`, Flow reads every `X-Forwarded-For` header as one list. Before, it read only the first, so a client behind a load balancer that adds its own as a second header could choose the address Flow believed. The backend now gets the whole list too.
+- **Real client IP:** with `real-ip-source "xff"`, Flow reads addresses with a port, such as `203.0.113.9:50123`, which some load balancers write. When it can't read an entry, it uses the load balancer's address. Before, it skipped such entries and could believe one that the client sent.
+- **[Request termination](policies/request-termination.md):** a `message` with a backslash or a line break is now valid JSON.
+- **[Redirect](policies/redirect.md):** with `keep-query` and without `keep-path`, a `/` at the end of `location` is kept.
+- **[Health checking](policies/health-checking.md#http2-and-grpc-backends):** each backend is probed with the protocol and TLS settings of its own connector. Before, probes always used HTTP/1.1, so backends that accept only HTTP/2 failed every probe, and every backend of a route was probed with the TLS settings of the first one.
+- **[Circuit breaker](policies/circuit-breaker.md#window-strategy):** the default `SlidingWindow` no longer goes through every stored result for each request, which took longer the more traffic a backend had.
+- **[Response caching](policies/cache-response.md#bypass-conditions):** a response with several `Cache-Control` or `Vary` headers is not stored when any of them forbids it, such as `private`. Before, only the first one counted, so a private response could be cached and served to someone else.
+- **Response caching:** a cache hit returns every value of a repeated header, such as `Content-Security-Policy` or `Link`. Before, only the last one.
+- **[Routing](configuration/routing.md):** a route that matches on the host now works for HTTP/2 clients without TLS that send no `Host` header. Before, they got `502`.
+- **[Routing](configuration/routing.md#how-ties-are-broken-scoring):** a route that matches on an exact host (`sni`) together with a path or header now wins over less specific routes. Before, it could lose to them, and with `path-prefix "/"` it never matched.
+- **[DNS discovery](configuration/dns.md):** a request to a route whose backend name has no addresses gets `502`. Before, it got `500`.
+- **[Discovery](configuration/connectors.md#discovery):** with `discovery "Static"`, a hostname that cannot be resolved at startup is not used, and the route answers `502`. Before, its requests went to the same port on the machine Flow runs on.
+- **[Forwarded headers](configuration/system.md#forwarded-headers-written-to-upstream):** `X-Forwarded-Host` is now sent for HTTP/2 clients that send no `Host` header.
+- **[Connectors](configuration/connectors.md#protocol-and-tls):** `allow-h2c=true` works when the backend is a hostname. Before, Flow refused to start.
+- **[gRPC](data-plane/grpc.md#errors-flow-produces-on-a-grpc-route):** when Flow rejects a gRPC call, the request log now says why in `denied_by`, and the control plane no longer counts the call as failed.
+- **[gRPC](data-plane/grpc.md#errors-flow-produces-on-a-grpc-route):** a client with TLS that calls a route for gRPC without TLS now gets `FAILED_PRECONDITION`. Before, it got `INTERNAL`, which looks like a fault in Flow.
+- **[Responses Flow generates](operations/behavior.md#responses-flow-generates)** now all have the header `Server: Flow`, including JSON errors such as `401` and `429`, and redirects. Before, these had no `Server` header.
+- **[File-log](policies/file-log.md):** a tab or another control character in a logged header no longer breaks the JSON line.
+- **[Token authentication](policies/token-auth.md#when-the-provider-changes-its-keys):** when your identity provider removes or replaces a key, tokens signed with it are refused after the next key refresh. Before, tokens that Flow had already accepted kept working until they expired.
+- **Token authentication:** `public-key-path` and `hmac-secret-path` now work for tokens with a key ID (`kid`). Before, those tokens got `401`.
+- **Token authentication:** `client-id-claim` and `tenant-id-claim` can read claims inside an object, and numbers, in JWT mode too.
+- **[Circuit breaker](policies/circuit-breaker.md):** a backend with an open circuit no longer gets requests while another backend is available. Before, its circuit opened but it kept its share of the traffic.
+- **Circuit breaker:** refused connections, connection errors and timeouts now count as failures. Before, only `5xx` responses did.
+- **Circuit breaker:** the log now says when a circuit opens and when it closes.
+- **[Health checking](policies/health-checking.md):** when every backend is marked unhealthy, round robin now spreads the requests over all of them. Before, one backend could get them all.
 
 ---
 
@@ -57,15 +91,15 @@
 - **Per-route downstream timeouts** — two new per-route fields control downstream H1 connection behavior (both no-ops on HTTP/2):
   - `downstream-read-timeout` — overrides the 60-second default downstream HTTP/1.1 read timeout. `"None"` disables it entirely (needed for WebSocket routes); a positive integer sets an explicit cap.
   - `downstream-write-timeout` — caps how long Flow waits for a slow HTTP/1.1 client to accept a write. Flow applies no write timeout by default; set a positive integer to reclaim connections from stalled clients.
-  See [Timeouts at a glance](configuration/routes.md#timeouts-at-a-glance) for how these relate to the upstream timeouts, and [Non-REST Protocols](traffic/non-rest.md).
+  See [Timeouts at a glance](configuration/routes.md#timeouts-at-a-glance) for how these relate to the upstream timeouts, and [Streaming and WebSocket](data-plane/streaming-and-websocket.md).
 
 #### Protocols
 
-- **gRPC support: declared routes and gRPC-native errors.** gRPC is declared, not detected, on both sides of Flow. See [Non-REST Protocols](traffic/non-rest.md#grpc).
+- **gRPC support: declared routes and gRPC-native errors.** gRPC is declared, not detected, on both sides of Flow. See [gRPC](data-plane/grpc.md).
   - **Connector:** `proto="grpc"` (cleartext HTTP/2) and `proto="grpcs"` (HTTP/2 over TLS, with `tls-sni`) say which transport the backend uses. They are equivalent to the existing `proto="h2-only"` spellings, which remain valid.
   - **Route:** `allowed-protocols "grpc"` (cleartext clients), `"grpcs"` (TLS clients) or both declare a gRPC route. They imply `POST` and HTTP/2, so `allowed-methods` can be omitted, and they require every connector to be HTTP/2 only.
   - **Wrong transport:** Flow refuses a client on the wrong transport: `426` for a cleartext client on a `grpcs` route, and `400` for TLS on a `grpc` route or for HTTP/1.1.
-  - **Errors:** when Flow itself answers a call on a gRPC route (no backend involved), it sends a gRPC response with a real `grpc-status` instead of a JSON HTTP error: `UNIMPLEMENTED` for no route, `UNAVAILABLE` for an unreachable backend, `RESOURCE_EXHAUSTED` for a rate limit, `UNAUTHENTICATED`, `PERMISSION_DENIED`, and `FAILED_PRECONDITION` for a client on the wrong transport. Backend responses are untouched and other routes keep their JSON errors. See [errors Flow produces on a gRPC route](traffic/non-rest.md#errors-flow-produces-on-a-grpc-route).
+  - **Errors:** when Flow itself answers a call on a gRPC route (no backend involved), it sends a gRPC response with a real `grpc-status` instead of a JSON HTTP error: `UNIMPLEMENTED` for no route, `UNAVAILABLE` for an unreachable backend, `RESOURCE_EXHAUSTED` for a rate limit, `UNAUTHENTICATED`, `PERMISSION_DENIED`, and `FAILED_PRECONDITION` for a client on the wrong transport. Backend responses are untouched and other routes keep their JSON errors. See [errors Flow produces on a gRPC route](data-plane/grpc.md#errors-flow-produces-on-a-grpc-route).
 
 #### Upstream connections
 
@@ -165,7 +199,7 @@
 
 #### Protocols
 
-- **Supported protocols.** HTTP/1.1, HTTP/2 over TLS (negotiated with ALPN) and cleartext HTTP/2 (h2c), each on both the client-facing and upstream side, with TLS optional on either hop. See [Protocols](traffic/transport.md).
+- **Supported protocols.** HTTP/1.1, HTTP/2 over TLS (negotiated with ALPN) and cleartext HTTP/2 (h2c), each on both the client-facing and upstream side, with TLS optional on either hop. See [TLS and HTTP/2](data-plane/tls-and-http2.md).
 - **Cleartext HTTP/2** from clients (`offer-h2` on a plain listener, which also serves HTTP/1.1 clients) and to backends (`allow-h2c=true`, which requires `proto="h2-only"` and no `tls-sni`).
 - **Strict `h2-only`.** A connector set to `proto="h2-only"` returns `502` if the backend negotiates HTTP/1.1. Use `proto="h2-or-h1"` when HTTP/1.1 is acceptable.
 - **HTTP/2 multiplexing by default.** Connectors that speak HTTP/2 allow up to 100 concurrent streams per upstream connection (`max-h2-streams`), so several requests share one connection without any setting. Set it explicitly to override.

@@ -12,7 +12,7 @@ path-control {
     upstream-request {
         filter kind="header-transform" {
             remove {
-                header pattern=".*(secret|SECRET).*"
+                header pattern=".*secret.*"
             }
             upsert {
                 header name="x-forwarded-by" value="flow"
@@ -33,6 +33,9 @@ path-control {
 
 Both use the same `kind` — the enclosing block selects the phase.
 
+`upstream-response` changes responses that come from your backend, including cached copies of them. Responses that Flow writes itself, such as a
+`401`, `429` or redirect, are not changed.
+
 ## Shape
 
 One `header-transform` filter can carry a `remove` block, an `upsert` block, or both — each
@@ -42,7 +45,7 @@ holding one or more `header` rows:
 filter kind="header-transform" {
     remove {
         header pattern="^x-internal-.*"
-        header pattern="(?i)^(server|x-powered-by)$"
+        header pattern="^(server|x-powered-by)$"
     }
     upsert {
         header name="x-api-version" value="v2"
@@ -168,7 +171,7 @@ path-control {
     upstream-request {
         filter kind="header-transform" {
             remove {
-                header pattern=".*(secret|SECRET).*"
+                header pattern=".*secret.*"
             }
             upsert {
                 header name="x-api-version" value="v2"

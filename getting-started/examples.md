@@ -53,6 +53,7 @@ Every file in [`examples/`](../examples) passes `--validate-configs` as shown.
 | File | What it shows | Needs |
 |---|---|---|
 | [`load-balancing.kdl`](../examples/load-balancing.kdl) | Round robin, random and consistent hashing over several backends, with [health checks](../policies/health-checking.md). | Your own backends |
+| [`several-backends.kdl`](../examples/several-backends.kdl) | One route with several [hostnames and IP addresses](../configuration/connectors.md#multiple-backends), with and without TLS, and [health checks](../policies/health-checking.md). | Your own backends |
 | [`dns-discovered-upstream.kdl`](../examples/dns-discovered-upstream.kdl) | A bare-hostname connector ([DNS-discovered](../configuration/dns.md)) combined with [active health checking](../policies/health-checking.md) and a [circuit breaker](../policies/circuit-breaker.md). | Nothing extra |
 | [`private-ca-backend.kdl`](../examples/private-ca-backend.kdl) | TLS to [backends](../configuration/connectors.md) signed by your own certificate authority. | Your CA certificate and service |
 | [`h2c-backends.kdl`](../examples/h2c-backends.kdl) | HTTP/2 without TLS (h2c) from clients and to backends, for high throughput. | Your own h2c backends |
@@ -63,11 +64,11 @@ Every file in [`examples/`](../examples) passes `--validate-configs` as shown.
 
 | File | What it shows | Needs |
 |---|---|---|
-| [`grpc-gateway.kdl`](../examples/grpc-gateway.kdl) | A cleartext gRPC (h2c) gateway. See [Non-REST protocols](../traffic/non-rest.md). | Your own gRPC backend |
+| [`grpc-gateway.kdl`](../examples/grpc-gateway.kdl) | A cleartext gRPC (h2c) gateway. See [gRPC](../data-plane/grpc.md). | Your own gRPC backend |
 | [`grpcs-gateway.kdl`](../examples/grpcs-gateway.kdl) | gRPC over TLS, both hops. | A cert/key pair, and your own gRPC backend |
 | [`websocket-and-sse.kdl`](../examples/websocket-and-sse.kdl) | WebSocket and server-sent events, with the [timeouts](../configuration/routes.md) long-lived connections need. | Your own backends |
-| [`llm-proxy.kdl`](../examples/llm-proxy.kdl) | Applications calling a model provider through Flow, with [rate limiting](../policies/rate-limiting.md) and a [request size limit](../policies/request-size-limit.md). See [AI and agent traffic](../traffic/ai-and-agents.md). | A provider API key |
-| [`mcp-proxy.kdl`](../examples/mcp-proxy.kdl) | An MCP server behind token authentication and rate limiting. See [AI and agent traffic](../traffic/ai-and-agents.md). | Your own MCP server, and a shared secret |
+| [`llm-proxy.kdl`](../examples/llm-proxy.kdl) | Applications calling a model provider through Flow, with [rate limiting](../policies/rate-limiting.md) and a [request size limit](../policies/request-size-limit.md). See [the guide](../ai-gateway/put-flow-in-front-of-an-llm.md). | A provider API key |
+| [`mcp-proxy.kdl`](../examples/mcp-proxy.kdl) | An MCP server behind token authentication and rate limiting. See [the guide](../ai-gateway/put-flow-in-front-of-an-mcp-server.md). | Your own MCP server, and a shared secret |
 
 ### Operations
 

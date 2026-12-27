@@ -1,4 +1,4 @@
-> **Control plane:** [Overview](README.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
+> **Control plane:** [Overview](README.md) • [Connect a data plane](connect-a-data-plane.md) • [Replace a group key](replace-a-group-key.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
 
 # Control plane configuration
 
@@ -70,11 +70,7 @@ Required. The connection with data planes, always over TLS.
 
 ### Replacing a group key
 
-A group can have two keys at once, so a key can be replaced while every data plane stays connected or connects again by itself:
-
-1. Add the new key next to the old one, and restart the control plane.
-2. Put the new key in the `group-key-file` of each Flow. Flow reads the file again every 60 seconds and uses the new key for its next connection. If the key is in the environment instead, restart Flow with the new one.
-3. Remove the old key, and restart the control plane.
+A group can have two keys at once, so a key can be replaced step by step. See [Replace a group key](replace-a-group-key.md).
 
 ## `api` and `ui`
 

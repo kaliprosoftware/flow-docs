@@ -6,7 +6,7 @@
 // Needs a certificate and key — see examples.md for a one-line command to
 // generate a pair for trying this out. `allowed-protocols "grpcs"` implies
 // POST + HTTP/2 + TLS, never detected from traffic. See
-// traffic/non-rest.md for the full gRPC reference.
+// data-plane/grpc.md for the full gRPC reference.
 //
 // Run it:
 //   export FLOW_LICENSE_FILE=/path/to/license.json

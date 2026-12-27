@@ -31,7 +31,7 @@ ways to produce the new path, so combining them is refused at load. `set-query-p
 
 | Option | Meaning | Multiple rows? |
 |---|---|---|
-| `uri` | A fixed path (and optional `?query`) sent to the backend for every request, for example `uri="/orders"`. Must start with `/`. | — (a single setting, not a block) |
+| `uri` | A fixed path (and optional `?query`) sent to the backend for every request, for example `uri="/orders"`. Must start with `/`. The query of the request is dropped. | — (a single setting, not a block) |
 | `strip-prefix` | Removes a path prefix at a `/` boundary, for example `strip-prefix="/api/v1"`. `/api/v1` removes the start of `/api/v1/orders` (leaving `/orders`) but not of `/api/v10/orders` (not a boundary) — a request that does not start with the prefix is forwarded unchanged. | — (a single setting, not a block) |
 | `regex-uri` block | One `pattern`/`replacement` row, matched against the request's raw path and query together, substituting any capture groups (`$1`, `$2`, …) into `replacement`. | **No — exactly one row.** A second row inside the block is refused at load (see below). |
 | `set-query-param` block | Adds a query parameter, or replaces it if already present. | **Yes** — one row per parameter you want to set. |
@@ -41,15 +41,19 @@ At least one of the five must be set — an empty `uri-transform` filter is refu
 
 **`regex-uri` takes exactly one row — not a list of patterns.** This is refused at load:
 
+<!-- check-docs: skip -->
 ```kdl
 regex-uri {
     rule pattern="^/a/(.+)$" replacement="/x/$1"
-    rule pattern="^/b/(.+)$" replacement="/y/$1"   # refused: a second row
+    rule pattern="^/b/(.+)$" replacement="/y/$1"   // refused: a second row
 }
 ```
 
 If you need more than one rewrite rule, use several `uri-transform` filters, one per
 `regex-uri`, in the order you want them to run (see "Why only one `regex-uri` pattern" below).
+
+Flow sends the rewritten path as you wrote it. If the result is not a valid path and query, for example because a query value has a
+space, the client gets `400`. Write such values encoded: `value="a%20b"`. Start every `replacement` with `/`.
 
 **`set-query-param` and `remove-query-param` each take as many rows as you need**, inside the
 one block — not one block per parameter:
@@ -71,13 +75,13 @@ This removes `debug` and `trace` from the query string and sets `version=2` and
 `source=gateway`, all in one `uri-transform` filter.
 
 The regex is matched against the exact bytes of the request's own path and query — never
-Flow's internally normalized path, never re-encoded.
+Flow's internally normalized path, never re-encoded. A request that does not match is forwarded unchanged. Only the matched part is replaced,
+so use `^` and `$` to replace the whole path and query.
 
 ## Capture groups
 
 Parentheses in `pattern` capture part of the match for use in `replacement`. Groups are numbered
-left to right, starting at `1` (group `0` would be the whole match, but there's no need to write
-it: the rest of `replacement` already covers whatever the pattern did not capture).
+left to right, starting at `1`. Group `0` is the whole match.
 
 | Request | `pattern` | `replacement` | Backend sees |
 |---|---|---|---|

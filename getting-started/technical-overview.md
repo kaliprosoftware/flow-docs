@@ -1,13 +1,13 @@
 # Technical Overview
 
 > **New here?** Start with [Getting Started](README.md)
-> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Making a decision?** See [Choose your setup](../data-plane/choose-your-setup.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
-> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [TLS and HTTP/2](../data-plane/tls-and-http2.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Performance](../performance/README.md)
 
 ## What is Flow?
 
-Flow is a high-performance API and AI gateway written in Rust: an API gateway today, growing into a gateway for LLMs, MCP servers, and AI agents. Today, it terminates client connections, routes traffic based on HTTP paths, headers, or TLS SNI, proxies requests to upstream backends with HTTP/1.1 and HTTP/2 support (with optional TLS), and verifies [tokens](../policies/token-auth.md) (JWT or opaque, via RFC 7662 introspection) before routing — all driven by a single KDL configuration file. Flow is growing into an LLM gateway with model management, an MCP gateway with an MCP server registry, an agent gateway with an agent registry, and a skills registry. See the [Roadmap](../roadmap.md) for what is available and what is planned.
+Flow is a high-performance API and AI gateway written in Rust: an API gateway today, growing into a gateway for LLMs, MCP servers, and AI agents. Today, it terminates client connections, routes traffic based on HTTP paths, headers, or TLS SNI, verifies [tokens](../policies/token-auth.md) (JWT or opaque, via RFC 7662 introspection), and proxies requests to upstream backends with HTTP/1.1 and HTTP/2 support (with optional TLS) — all driven by a single KDL configuration file. Flow is growing into an LLM gateway with model management, an MCP gateway with an MCP server registry, an agent gateway with an agent registry, and a skills registry. See the [Roadmap](../roadmap.md) for what is available and what is planned.
 
 ## How It Works
 
@@ -70,7 +70,7 @@ A **listener** is a port and protocol combination that accepts client connection
 ```kdl
 listeners {
   "0.0.0.0:80"          // HTTP on port 80
-  "0.0.0.0:443 { tls {} }"  // HTTPS on port 443
+  "0.0.0.0:443" cert-path="./cert.pem" key-path="./key.pem" offer-h2=true  // HTTPS on port 443
   "/tmp/flow.sock"       // Unix domain socket
 }
 ```
@@ -87,9 +87,11 @@ route {
   match {
       path-prefix "/api"
   }
+  allowed-methods "GET" "POST"
+  allowed-protocols "http" "h1" "h2"
   connectors {
-    "backend1.example.com:80"
-    "backend2.example.com:80"
+    "10.0.0.1:80"
+    "10.0.0.2:80"
   }
 }
 ```
@@ -108,8 +110,8 @@ connectors {
   load-balance {
       selection "RoundRobin"
   }
-  "backend1.example.com:80"
-  "backend2.example.com:80"
+  "10.0.0.1:80"
+  "10.0.0.2:80"
 }
 ```
 
@@ -121,7 +123,7 @@ When a route has multiple connectors, Flow picks one using the **load balancing 
 
 - **Round-robin**: Cycle through backends in order
 - **Random**: Pick randomly
-- **Consistent hashing**: Hash request properties (IP, path) to always route to the same backend
+- **Consistent hashing**: Hash the path, or the client address and path, to keep routing to the same backend
 
 ```kdl
 load-balance {
@@ -133,7 +135,7 @@ load-balance {
 
 **Policies** are filters that run before proxying, after proxying, or once the response is complete:
 
-- **Rate limiting**: Max requests per second (global, per-IP, or per-path)
+- **Rate limiting**: Limit how often each client, customer plan or path can call
 - **IP blocking**: Block requests from CIDR ranges
 - **Request header rewriting**: Add, remove, or modify headers
 - **Response header rewriting**: Inject or strip response headers
@@ -206,18 +208,13 @@ Together, they handle 90% of routing needs without requiring request body inspec
 
 ### Why h2c for Internal Networks?
 
-HTTP/2 multiplexing (multiple streams per connection) is powerful but TLS handshakes are expensive. For trusted internal networks (Kubernetes clusters, internal services):
-
-- **Use h2c** (HTTP/2 cleartext) to skip TLS overhead
-- **Gain about 1.7× the throughput** (h2c both hops, ~32,000 vs ~18,500 req/s) vs HTTP/1.1
-- **Lower latency** (fewer connections = less queueing)
-- **Simpler infrastructure** (no certs needed internally)
+On a trusted internal network, cleartext HTTP/2 (h2c) keeps many requests on one connection without the cost of TLS, and needs no certificates. See [TLS and HTTP/2](../data-plane/tls-and-http2.md#versions-of-http) for how it works, and [Performance](../performance/README.md#choosing-an-upstream-configuration) for when to use it.
 
 ## Next Steps
 
 - **Getting started?** See [Getting Started](README.md) for your first Flow config
-- **Choosing architecture?** See [Design Decisions](../evaluate/design-decisions.md) for protocol/load-balancing/policy guidance
-- **Understanding protocols?** See [Protocols](../traffic/transport.md) for HTTP/1.1, HTTP/2, and h2c details
+- **Choosing architecture?** See [Choose your setup](../data-plane/choose-your-setup.md) for protocol/load-balancing/policy guidance
+- **Understanding protocols?** See [TLS and HTTP/2](../data-plane/tls-and-http2.md) for HTTP/1.1, HTTP/2, and h2c details
 - **Understanding routing?** See [Routing](../configuration/routing.md) for matching rules and scoring
 - **Configuration syntax?** See [Configuration Reference](../configuration/README.md) for complete KDL documentation
 - **Available policies?** See [Policies](../policies/README.md) for all filter types

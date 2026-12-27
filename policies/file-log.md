@@ -43,7 +43,7 @@ services {
 Every request on this service writes one line like:
 
 ```json
-{"timestamp":"2026-11-24T11:03:54.222Z","hostname":"unknown","version":"0.2.0","service":"Api","route_matched":"orders","request_id":null,"remote_addr":"10.0.0.1","host":null,"method":"GET","path":"/orders","protocol":"H1","status":200,"bytes_in":0,"bytes_out":128,"duration_upstream_us":1420,"duration_flow_us":35,"upstream_addr":"10.0.0.5:8080","denied_by":null,"captures":{}}
+{"timestamp":"2026-11-24T11:03:54.222Z","hostname":"unknown","version":"0.3.0","service":"Api","route_matched":"orders","request_id":null,"remote_addr":"10.0.0.1","host":null,"method":"GET","path":"/orders","protocol":"H1","status":200,"bytes_in":0,"bytes_out":128,"duration_upstream_us":1420,"duration_flow_us":35,"upstream_addr":"10.0.0.5:8080","denied_by":null,"captures":{}}
 ```
 
 ## Usage
@@ -57,6 +57,9 @@ deduplicates between them.
 `destination` names a block declared under `system.logging.file-log-destination` (see
 [Configuration](../configuration/system.md#loggingfile-log-destination) for its settings). Omit it to
 use the built-in default, a file at `flow-access.log` in the working directory.
+
+The directory of the file must exist: Flow creates the file, but not the directory. It adds to an existing file and opens
+it again for every write, so tools that rename the file, such as `logrotate`, need no signal to Flow.
 
 ### At the service level
 
@@ -219,13 +222,15 @@ reliability/queue/overflow attributes in [Configuration](../configuration/system
 
 Every request on this route now writes **two** records: the service-level `access` filter's
 catch-all copy (every request, since it has no `sampling` of its own — defaults to `"all"`),
-and, only for a non-2xx/3xx response or one Flow never got any response for, a second copy to
-`errors`, via the route-level filter. Two filters can also share the *same* destination —
+and, only for an [error](#sampling), a second copy to `errors`, via the route-level filter. Two filters can also share the *same* destination —
 nothing requires a route-level filter to use a different one from its service — in which case
 both just add to that one destination's queue independently; if that shared destination's
 circuit opens or its queue backs up, [adaptive sampling](#adaptive-sampling) forces *both*
 filters into `errors-only` together, since they're reacting to the one destination's shared
 health, not to each other.
+
+Give each destination its own `path`. Two destinations with the same path share one queue and one writer, with the settings
+of whichever is used first.
 
 ## What's in a record
 
@@ -237,12 +242,13 @@ Every record carries these fields, always:
 | `hostname`, `version` | The host and the running Flow build. `hostname` is currently always `"unknown"` — resolving the real host name is unimplemented. |
 | `service`, `route_matched` | The matched service and route name; `route_matched` is `null` for a request that matched no route. |
 | `request_id` | The [correlation ID](correlation-id.md) for this request, or `null` if none is attached. |
-| `remote_addr`, `host` | Client address and the `Host`/SNI value matched. |
-| `method`, `path`, `protocol`, `status` | Request method and path, connection protocol, response status. |
+| `remote_addr` | The client's address, as [Real client IP](../configuration/system.md#real-client-ip) decides it. |
+| `host` | The host the client asked for: the TLS server name, or without TLS the `Host` header (`:authority` in HTTP/2). `null` unless a route of the service matches on it. To log the header always, [capture](#named-capture) it. |
+| `method`, `path`, `protocol`, `status` | Request method and path, connection protocol, response status. The path is as the client sent it, without the query, and cut after 1,024 bytes. `status` is `0` if the request ended before any response was sent. |
 | `bytes_in`, `bytes_out` | Request and response body bytes. |
 | `duration_upstream_us`, `duration_flow_us` | Backend time and Flow's own overhead, in microseconds; either can be `null` (a request Flow answered itself has no upstream time). |
 | `upstream_addr` | The backend that answered, or `null`. |
-| `denied_by` | What refused the request, when Flow generated the response itself; `null` when an upstream answered. The status alone is ambiguous — `403` is shared by `ip-restriction` and `token-auth`, and `502` by `no-route-matched`, `no-reachable-backend`, `no-active-connector`, `response-size-limit` and `upstream-unavailable`. Values are the policy kind (`rate-limit`, `ip-restriction`, `token-auth`, `request-size-limit`, `response-size-limit`, `request-termination`, `redirect`) or the proxy-level check (`no-route-matched`, `no-reachable-backend`, `no-active-connector`, `upstream-unavailable`, `method-not-allowed`, `method-not-implemented`, `protocol-not-allowed`, `h2-only-downgrade-refused`, `license-expired`). It names the *kind* only — not which rate-limit key or which CIDR matched. |
+| `denied_by` | What refused the request, when Flow generated the response itself; `null` when an upstream answered. The status alone is ambiguous — `403` is shared by `ip-restriction` and `token-auth`, and `502` by `no-route-matched`, `no-reachable-backend`, `no-active-connector`, `response-size-limit`, `h2-only-downgrade-refused` and `upstream-unavailable`. Values are the policy kind (`rate-limit`, `ip-restriction`, `token-auth`, `request-size-limit`, `response-size-limit`, `request-termination`, `redirect`) or the proxy-level check (`no-route-matched`, `no-reachable-backend`, `no-active-connector`, `upstream-unavailable`, `method-not-allowed`, `method-not-implemented`, `protocol-not-allowed`, `h2-only-downgrade-refused`, `license-expired`). On a [gRPC route](../data-plane/grpc.md#errors-flow-produces-on-a-grpc-route), errors from Flow have status `200`, so look at this field to find them. It names the *kind* only — not which rate-limit key or which CIDR matched. |
 | `captures` | Named captures (below); `{}` when none are declared. |
 | `req_headers`, `resp_headers`, `querystring` | Capture-all (below); each key appears only when that tier is enabled. |
 
@@ -255,7 +261,7 @@ include under `captures`, each under the JSON key given by `as`:
 "captures":{"request_id":"abc-123","client_version":"4.2.0"}
 ```
 
-A capture whose header or query parameter was absent on a given request is left out of
+If a header or parameter appears more than once, the first one is captured. A capture whose header or query parameter was absent on a given request is left out of
 `captures` entirely — not written as `null`. A value longer than `max-bytes` (default 256) is
 truncated, silently, to that length. Up to 8 captures total (headers and query parameters
 combined) per `filter kind="file-log"` instance. Query parameters are matched by exact name
@@ -281,7 +287,7 @@ filter kind="file-log" destination="access" \
 | `capture-all-request-headers-max-bytes` | 2048 | Byte budget for the tier above. |
 | `capture-all-response-headers` | `false` | Capture every response header into `resp_headers` — covers a backend's response and a response Flow generated itself (a rate limit, a redirect, ...) alike. |
 | `capture-all-response-headers-max-bytes` | 2048 | Byte budget for the tier above. |
-| `capture-all-querystring` | `false` | Capture every query parameter into `querystring`. |
+| `capture-all-querystring` | `false` | Capture every query parameter that has a `=` into `querystring`. |
 | `capture-all-querystring-max-bytes` | 512 | Byte budget for the tier above. |
 | `capture-all-pool-size` | 256 | Pre-allocated buffers reused across requests on a filter with at least one tier enabled, instead of allocating one per request. |
 
@@ -314,7 +320,7 @@ the *most recent* one — the last one flushes a batch's tail promptly once traf
 rather than waiting out the rest of `flush-interval-ms`'s window. A request is never blocked by
 logging. The one case the writer thread can still briefly block on is both buffers being full
 and flushing at once (the second one slower than a full refill of the first) — rare, since
-local writes are normally far faster than that.
+local writes are normally far faster than that. While that lasts, it drops one waiting record every `retry-delay-ms`.
 
 **Tuning `inactive-timeout-ms` for low-throughput destinations.** Because it resets on every
 record, a destination whose records arrive on average slower than `inactive-timeout-ms` apart
@@ -350,9 +356,8 @@ the same crossing on the [Prometheus metrics endpoint](../operations/metrics.md)
 ### Write failures: retry and circuit breaker
 
 A write that fails (not one that hangs) is retried up to `max-retries` times. If it's still
-failing, the destination's writer stops draining new records — they queue up behind the bound
-above — and probes the destination periodically (every `retry-delay-ms`) until it recovers,
-at which point normal writing resumes automatically. `flow_file_log_circuit_open` is `1` while
+failing, Flow keeps that batch and tries again every `retry-delay-ms` until the destination recovers. Meanwhile new records fill the
+other buffer and then the queue. Once the queue is full, `overflow-policy` decides which records are lost. `flow_file_log_circuit_open` is `1` while
 a destination is in this state.
 
 ### Write hangs: the watchdog pool
@@ -399,9 +404,9 @@ filter kind="file-log" sampling="errors-only"
 | Value | Writes a record for |
 |---|---|
 | `"all"` (default) | Every request. |
-| `"errors-only"` | A response with status `400` and above, and a request Flow never got any response for at all (no matching route, a failed upstream connection) — not a `2xx`/`3xx`. |
+| `"errors-only"` | A response with status `400` and above, from the backend or from Flow itself (no matching route, a failed backend connection), and a request that ended before any response was sent. |
 | `"slow-only"` | A request whose total duration is at or above `slow-threshold-ms` (default `1000`). On the rare request Flow has no duration for at all, treated as not slow, not logged. |
-| `"sample-rate"` | Roughly 1 in N requests, where N is derived from `sample-rate` (a fraction over `0` and at most `1` — e.g. `0.1` logs about 10%). Deterministic (every Nth request by a per-filter counter), not a random draw — not something to rely on to pick specific requests. |
+| `"sample-rate"` | Roughly 1 in N requests, where N is derived from `sample-rate` (a fraction over `0` and at most `1` — e.g. `0.1` logs about 10%). N is a whole number, so not every rate is exact: `0.4` logs 1 in 3, and anything above about `0.67` logs every request. Deterministic (every Nth request by a per-filter counter), not a random draw — not something to rely on to pick specific requests. |
 
 ```kdl
 filter kind="file-log" sampling="slow-only" slow-threshold-ms=500

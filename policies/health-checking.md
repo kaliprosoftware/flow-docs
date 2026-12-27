@@ -62,9 +62,9 @@ The only required field is `health-check "Active"`. All other fields are optiona
 
 ### How it works
 
-Flow sends an HTTP GET to `health-check-path` on each backend independently on the
-`health-check-interval-secs` schedule. A 2xx response is a success; anything else (non-2xx,
-timeout, connection failure) is a failure.
+Flow sends an HTTP GET to `health-check-path` on each backend, one after the other,
+and repeats this every `health-check-interval-secs`. When Flow starts, every backend counts as healthy until its probes fail. A `200` response is a success. Anything else is a failure: another status, including
+`204` and redirects, a timeout, or no connection.
 
 After `unhealthy-threshold` consecutive failures the backend is removed from the pool. After
 `healthy-threshold` consecutive successes it is restored.
@@ -79,6 +79,12 @@ Active probes go to `health-check-path` on a fixed schedule. A backend that retu
 `/healthz` but is failing real API requests (overloaded, bad deployment, 5xx on specific
 endpoints) will never be removed by active checking alone. Use circuit breaking for that.
 
+### HTTP/2 and gRPC backends
+
+Each backend is probed with the protocol and TLS settings of its own connector, so a backend with `proto="h2-only"` is probed over HTTP/2. It must answer a `GET` to
+`health-check-path` with status `200`. Most gRPC servers don't, so they fail every probe: use the [circuit breaker](circuit-breaker.md) for
+those.
+
 ### DNS-discovered connectors
 
 Health checking works with both static IP and DNS-discovered connectors. The check runs
@@ -89,27 +95,9 @@ probing starts fresh for any new address.
 
 ## Passive health checking
 
-Passive health checking observes real request outcomes — no synthetic probes are sent. It is
-implemented by circuit breaking. When a backend's error rate exceeds a configured threshold,
-its circuit trips and it is removed from selection until it recovers.
+Passive health checking watches real request outcomes and sends no probes. It is the [circuit breaker](circuit-breaker.md), which has its own page with every option, its states and tuning.
 
-```kdl
-load-balance {
-    selection "RoundRobin"
-    circuit-breaker {
-        error-threshold-pct 50   // trip at 50% errors
-        window-secs 60           // over a 60-second window
-        min-requests 5           // require at least 5 requests before tripping
-        cooldown-secs 30         // stay tripped for 30s before sending a probe
-        probe-requests 1         // probes to send before closing or reopening
-    }
-}
-```
-
-See [Circuit breaker](circuit-breaker.md) for the full reference including the state machine,
-window strategy options, and operational guidance.
-
-### Default behavior
+## Default behavior
 
 By default, `health-check "None"` is in effect and no `circuit-breaker` is configured. Flow
 discovers failures only when a real request fails and returns the error to the client
@@ -128,5 +116,5 @@ or both.
 ## Related
 
 - [Circuit breaker](circuit-breaker.md) — full circuit breaking reference (state machine, window strategies, operational guidance)
-- [Design Decisions → How should I handle backend failures?](../evaluate/design-decisions.md#how-should-i-handle-backend-failures)
+- [How Flow Behaves](../operations/behavior.md#upstream-failures) — what clients receive when a backend fails
 - [Policies](README.md)

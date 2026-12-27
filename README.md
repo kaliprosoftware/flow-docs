@@ -1,7 +1,7 @@
 <p align="center"><img src="images/Flow_light_background_logo.png" alt="Flow Unified Gateway" width="500" height="200"></p>
 <h2 align="center">Flow Unified Gateway</h2>
 <h3 align="center"> <br> AI (LLM · MCP · Agent) Gateway & API Gateway<br>With Registry for Skills & Agents<br> And Model Catalogue </h3>
-<p align="center"><img src="images/Flow_benefits.jpg" alt="Flow Unified Gateway Benefits" /></p>
+<p align="center"><img src="images/Flow_Animation-1.webp" alt="Animation: streams of traffic flow into the Flow Unified Gateway and out again" width="600"></p>
 <h3>Purpose-built to be hyper-fast, secure and extremely lightweight</h3>
 
 
@@ -12,6 +12,7 @@ One fast, secure, lightweight gateway instead of a different product per protoco
 > **Pre-release software.** Flow is under active development, so configuration and behavior may change between builds. Once Flow reaches a stable release, changes that break existing configurations will be called out explicitly.
 
 ## Why Flow
+<p align="center"><img src="images/Flow_benefits.jpg" alt="Flow Unified Gateway Benefits" /></p>
 
 - **Spend less on infrastructure:** about 9–10× less memory on average than the gateways we compared, at about 20–60 MB.
 - **Stays out of your latency budget:** about 5–10 µs added at the median, depending on protocol.
@@ -19,7 +20,7 @@ One fast, secure, lightweight gateway instead of a different product per protoco
 - **Encrypt without giving up speed:** 24,500 requests a second with HTTP/2 over TLS on both sides.
 - **Simple to run:** one configuration file, and no coordination between instances.
 
-Measured results and method: [Performance](performance/README.md) · [Comparisons](comparisons/README.md)
+Measured results and method: [Performance](performance/README.md) · [Comparisons](evaluate/comparisons/README.md)
 
 ## What Flow does
 
@@ -34,14 +35,18 @@ Measured results and method: [Performance](performance/README.md) · [Comparison
 
 ## Data plane and control plane
 
-- **Data plane:** Flow itself. It runs in front of your services and handles your traffic.
-- **Control plane:** an optional, separate program that shows all your Flow instances in one place. Your traffic never passes through it.
+- **[Data plane](data-plane/README.md):** Flow itself. It runs in front of your services and handles your traffic.
+- **[Control plane](control-plane/README.md):** an optional, separate program that shows all your Flow instances in one place. Your traffic never passes through it.
 
 > **Preview:** the control plane. See [Roadmap](roadmap.md#control-plane).
 
-Read more: [Control plane](control-plane/README.md)
+<p align="center"><img src="images/control-plane-home.png" alt="The Home page of the Flow control plane, with sample data: how many data planes are connected, lost and stopped, the state of each data plane group, and the Flow versions in use" width="900" /></p>
 
 ## Quick start
+
+### 1. Run a data plane
+
+This is Flow itself, and all you need to handle traffic.
 
 1. **Get Flow:** [download the archive](https://github.com/kaliprosoftware/flow-docs/releases/latest) for your platform and unpack it. Its README covers first-run setup.
 2. **Get a license:** [request a trial license](https://flow.kaliprosoftware.com/trial-request.html).
@@ -62,25 +67,28 @@ curl http://localhost:8080/anything
 
 Next: [Getting Started](getting-started/README.md) walks through writing your own config, and [Licensing](operations/license.md) lists the other ways to pass the license file.
 
+### 2. Add a control plane (optional)
+
+See all your Flow instances and their request counts in one place. **[Connect a data plane](control-plane/connect-a-data-plane.md)** is the quick start: it starts a control plane on your computer and connects a Flow to it, in four steps.
+
 ## Where Flow is going
 
-> **Planned:** an AI-aware control layer and registries. See [Roadmap](roadmap.md#gateways).
-
-| Area | Read more |
-|---|---|
-| LLM gateway | [LLM traffic and the gateway](llm/README.md) |
-| MCP gateway | [MCP traffic and the gateway](mcp/README.md) |
-| Agent gateway | [Agent traffic and the gateway](agents/README.md) |
-| Model catalogue and the MCP, agent and skills registries | [Discovery and governance](discovery/README.md) |
+Flow is growing into a gateway for LLMs, MCP servers and AI agents. [AI gateway](ai-gateway/README.md) shows what works today, and the [Roadmap](roadmap.md#gateways) what is planned.
 
 ## Documentation
 
-| I want to | Read |
-|---|---|
-| Get it running | [Getting Started](getting-started/README.md) · [Examples](getting-started/examples.md) |
-| Decide whether Flow fits | [Where Flow Fits](evaluate/README.md) · [Comparisons](comparisons/README.md) · [FAQ](getting-started/faq.md) |
-| Configure it | [Configuration](configuration/README.md) · [Policies](policies/README.md) · [Traffic and APIs](traffic/README.md) |
-| Run it in production | [Operations](operations/README.md) · [How Flow Behaves](operations/behavior.md) |
-| See all my Flow instances in one place | [Control plane](control-plane/README.md) |
-| Check speed and sizing | [Performance](performance/README.md) |
-| See what's available and what changed | [Roadmap](roadmap.md) · [Changelog](changelog.md) |
+**Get started**
+
+[Getting Started](getting-started/README.md) · [Technical Overview](getting-started/technical-overview.md) · [Examples](getting-started/examples.md) · [FAQ](getting-started/faq.md)
+
+**By product**
+
+| | Guides | Reference | Operate |
+|---|---|---|---|
+| **[Data plane](data-plane/README.md)** | [Choose your setup](data-plane/choose-your-setup.md) · [Secure an API](data-plane/secure-an-api.md) · [Limit traffic](data-plane/limit-traffic.md) · [Handle backend failures](data-plane/handle-backend-failures.md) | [Configuration](configuration/README.md) · [Policies](policies/README.md) · [Command line](configuration/cli.md) · [Metric list](operations/metrics-reference.md) | [Run](operations/README.md) · [Upgrade](operations/upgrades.md) · [Monitor](operations/metrics.md) · [Logging](operations/logging.md) · [How Flow Behaves](operations/behavior.md) · [Licensing](operations/license.md) |
+| **[Control plane](control-plane/README.md)** | [Connect a data plane](control-plane/connect-a-data-plane.md) · [Replace a group key](control-plane/replace-a-group-key.md) | [Configuration](control-plane/configuration.md) · [Request counts](control-plane/request-counts.md) · [API](control-plane/api.md) | [States](control-plane/README.md#states-of-a-data-plane) · [Connection problems](control-plane/README.md#if-a-data-plane-does-not-connect) |
+| **[AI gateway](ai-gateway/README.md)** | [LLM provider](ai-gateway/put-flow-in-front-of-an-llm.md) · [MCP server](ai-gateway/put-flow-in-front-of-an-mcp-server.md) · [Agent](ai-gateway/put-flow-in-front-of-an-agent.md) | Same as the data plane | Same as the data plane |
+
+**About Flow**
+
+[Where Flow Fits](evaluate/README.md) · [Performance](performance/README.md) · [Comparisons](evaluate/comparisons/README.md) · [Roadmap](roadmap.md) · [Changelog](changelog.md)

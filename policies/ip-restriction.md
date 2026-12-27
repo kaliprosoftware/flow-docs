@@ -48,11 +48,16 @@ path-control {
 | `allow` | — | Comma-separated CIDRs to permit. All other IPs are rejected. |
 | `deny` | — | Comma-separated CIDRs to reject. |
 | `status` | `403` | HTTP status code returned on rejection (any 4xx). |
-| `message` | — | Optional plain-text body included in the rejection response. |
+| `message` | — | Optional plain-text body of the rejection response. Without it, the response has no body. |
 
 At least one of `allow` or `deny` must be present.
 
-Both IPv4 and IPv6 CIDRs are accepted in all fields.
+IPv4 and IPv6 are both accepted, and an address without a prefix length means that one address. Flow refuses to
+start if a range has bits set after its prefix length: write `10.0.0.0/8`, not `10.0.1.5/8`.
+
+An IPv4 client matches IPv4 ranges, also when it connects to an IPv6 listener such as `[::]:8080`.
+
+On a [gRPC route](../data-plane/grpc.md#errors-flow-produces-on-a-grpc-route), the rejection is a gRPC error with `message` as its text.
 
 ### Custom rejection
 

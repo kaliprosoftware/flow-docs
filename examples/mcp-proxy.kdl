@@ -30,7 +30,6 @@ services {
                 allowed-methods "GET" "POST" "DELETE"
                 allowed-protocols "http" "h1"
                 // A client listening on a stream may send nothing for minutes.
-                downstream-read-timeout "None"
                 connectors {
                     // No read-timeout-secs: a stream can stay quiet for a long time.
                     "127.0.0.1:3000"

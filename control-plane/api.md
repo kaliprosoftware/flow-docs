@@ -1,4 +1,4 @@
-> **Control plane:** [Overview](README.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
+> **Control plane:** [Overview](README.md) • [Connect a data plane](connect-a-data-plane.md) • [Replace a group key](replace-a-group-key.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
 
 # Control plane API
 
@@ -22,7 +22,7 @@ curl https://localhost:9444/api/groups
           "id": "3f9a11c2-7d1e-4c55-9a0b-0d6c2f1e8b47",
           "state": "connected",
           "hostname": "gateway-1.eu.example.com",
-          "flow_version": "0.2.0",
+          "flow_version": "0.3.0",
           "license_id": "license-1",
           "started_at_unix_secs": 1798070400,
           "last_seen_unix_secs": 1798074000
@@ -66,7 +66,7 @@ The answer has `storage` (`memory`), `counting_since_unix_secs`, and one entry i
 | `kinds` | `backend`, `cache`, `flow`, `refused`, `failed` and `left`: [the six kinds](request-counts.md#the-six-kinds), in the same order |
 | `websocket` | `connections`, `client_messages`, `backend_messages`, `connection_seconds` |
 | `grpc` | `calls`, `client_messages`, `backend_messages`, `streaming_calls`, `streaming_seconds` |
-| `sse` | `streams`, `events`, `stream_seconds` |
+| `sse` | `streams`, `events`, `stream_seconds`. For all three, see [Streaming counts](request-counts.md#streaming-counts). |
 | `seconds` | How much of the period has passed since counting began. Open time divided by it is how many were open on average. |
 | `points` | The same numbers per hour or day, each with `start`, `finished` and its own `seconds`. Those without counts are left out. |
 | `compared` | `current` and `previous`: the numbers of the period and of the earlier one, for the days that both have and up to the same hour. An hour that is not finished is in neither. |

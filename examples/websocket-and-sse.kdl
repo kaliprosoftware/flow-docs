@@ -2,8 +2,9 @@
 // they need. Both backends are placeholders: replace them with your own.
 //
 // Two settings matter for connections that can stay quiet:
-//   - `downstream-read-timeout "None"` on the route. The default closes an
-//     HTTP/1.1 client that sends nothing for 60 seconds.
+//   - `downstream-read-timeout "None"` on the WebSocket route. The default
+//     closes a WebSocket whose client sends nothing for 60 seconds. Server-sent
+//     events do not need it.
 //   - no `read-timeout-secs` on the connector, so a quiet backend is not cut.
 //
 // A stop or upgrade cuts connections still open after the shutdown timeout, so
@@ -44,7 +45,6 @@ services {
                 }
                 allowed-methods "GET"
                 allowed-protocols "http" "h1"
-                downstream-read-timeout "None"
                 connectors {
                     "127.0.0.1:3001"
                 }

@@ -22,7 +22,7 @@ connectors {
 | IP literal | `Static` | Fixed for the life of the process. No DNS. |
 | Hostname | `Dns` | Resolved at startup, then re-resolved in the background. |
 
-You can force `discovery "Static"` on a hostname to resolve it once at startup and keep only the first address. Use it only for stable single-address targets. A static lookup uses the operating system resolver, so the `dns-resolver` settings below do not apply to it, and it is never retried: if it fails at startup the connector stays unreachable until Flow restarts. See [Discovery](connectors.md#discovery).
+You can force `discovery "Static"` on a hostname to resolve it once at startup and keep only the first address. Use it only for stable single-address targets. A static lookup uses the operating system resolver, so the `dns-resolver` settings below do not apply to it, and it is never retried: if it fails at startup, Flow logs an error and does not use the connector until it restarts, so the route answers `502`. See [Discovery](connectors.md#discovery).
 
 Always write connector addresses as `host:port`. Flow does not infer a default port.
 
@@ -32,7 +32,7 @@ Always write connector addresses as `host:port`. Flow does not infer a default p
 
 When Flow looks up a name, it consults these sources:
 
-1. **`/etc/hosts`**: static `IP hostname` entries. Checked first, no network involved.
+1. **`/etc/hosts`**: static `IP hostname` entries. Checked first, no network involved. Flow reads the file when it starts.
 2. **DNS servers**: queried over the network. By default these come from `/etc/resolv.conf` (correct for Kubernetes, Docker, and bare-metal). If you configure `system { dns-resolver { nameserver … } }`, Flow uses exactly those servers and ignores `resolv.conf`.
 
 `/etc/resolv.conf` also supplies the `search` domains, `ndots`, timeout, and attempts unless you override them in a `dns-resolver` block (see [Configuring the resolver](#configuring-the-resolver)).
@@ -89,7 +89,7 @@ Things to keep in mind:
 
 - Every returned address gets equal weight. DNS-level weighting tricks do not carry over.
 - Balancing is by request count, not by load. Flow has no least-connections or latency-aware selection yet.
-- A change in the DNS answer is visible to Flow only at the next re-resolution (default 30 seconds).
+- A change in the DNS answer is visible to Flow only after a delay: see [Refreshing](#refreshing-how-changes-are-picked-up).
 - Hash-based selection (`"FNV"`, `"Ketama"`) trades even spread for affinity, and the mapping shifts when the address set changes.
 
 ---
@@ -104,9 +104,18 @@ Flow re-resolves each hostname on a fixed interval:
 
 | Attribute | Default | Meaning |
 |---|---|---|
-| `dns-interval-secs` | `30` | Seconds between re-resolutions of this hostname. Lower values react to DNS changes faster at the cost of more queries. Ignored on IP-literal connectors. |
+| `dns-interval-secs` | `30` | Seconds between re-resolutions of this hostname. At least 1. A value below the TTL of the record has no effect. Ignored on IP-literal connectors. |
 
-A successful re-resolution replaces the backend set atomically. The interval is fixed and does not follow the record TTL.
+Flow keeps each answer for its TTL, so a re-resolution before that returns the same addresses. A change is picked up at the first re-resolution after the TTL has passed:
+
+| TTL of the record | `dns-interval-secs` | A change is picked up within about |
+|---|---|---|
+| 5 seconds | 30 | 35 seconds |
+| 300 seconds | 30 | 330 seconds |
+
+The answer that a name does not exist is also kept, for the time that its DNS zone sets. To pick up changes faster, lower the TTL of the record.
+
+A successful re-resolution replaces the backend set atomically.
 
 > **Planned:** a refresh interval that follows the record TTL. See [Roadmap](../roadmap.md#routing-and-load-balancing).
 
@@ -134,6 +143,8 @@ Nothing is logged when a refresh returns the same set.
 | Transient error on re-resolution (timeout, SERVFAIL, I/O error) | Keeps the **last known-good** addresses and logs a warning on each failure. |
 | Name no longer exists, or returns no addresses (NXDOMAIN / empty answer) | Keeps the last known-good addresses until `empty-answer-threshold` (default **3**) consecutive empty results have occurred, then clears the pool (logged at **error** — the route then returns `502`). |
 | A later lookup succeeds | Resets the failure count and replaces the pool. |
+
+Each hostname is handled on its own. While the route has another backend, from another hostname or an IP address, it keeps serving from that one in every case above, and Flow logs a warning instead of an error.
 
 Two consequences worth knowing:
 
@@ -181,7 +192,7 @@ The `search-domain`, `ndots`, `timeout-secs`, and `attempts` settings apply whet
 | Symptom | Likely cause |
 |---|---|
 | `502` on a route right after start | The hostname failed to resolve at startup and the pool is empty. Check the startup log for `initial DNS discovery failed`; the pool fills at the next successful re-resolution. |
-| Traffic still going to an old address | The change has not reached Flow yet (up to `dns-interval-secs`), or the answer is cached by an upstream resolver for its TTL. |
+| Traffic still going to an old address | The TTL of the old answer has not passed yet, in Flow or in a DNS server on the way. See [Refreshing](#refreshing-how-changes-are-picked-up). |
 | Requests failing against unreachable IPv6 addresses | The name publishes AAAA records Flow cannot reach. Set `ip-version "ipv4"`. |
 | Short names do not resolve | Search domains or `ndots` are not what you expect. Use the fully qualified name (`name.namespace.svc.cluster.local`) or set `search-domain` together with `nameserver`. |
 | Pool cleared and `502`s after an outage | `empty-answer-threshold` (default 3) consecutive empty or NXDOMAIN answers clear the pool. Fix the name or the resolver; the next successful lookup restores it. |
@@ -192,4 +203,4 @@ The `search-domain`, `ndots`, `timeout-secs`, and `attempts` settings apply whet
 
 - [Configuration Reference: Discovery](connectors.md#discovery): `discovery` modes and connector attributes
 - [Health checking](connectors.md#health-checking) and [Circuit breaking](connectors.md#circuit-breaking): removing failed backends between DNS refreshes
-- [Zero-downtime upgrades](../operations/README.md#zero-downtime-upgrades): graceful shutdown and DNS-based drains
+- [Zero-downtime upgrades](../operations/upgrades.md): graceful shutdown and DNS-based drains

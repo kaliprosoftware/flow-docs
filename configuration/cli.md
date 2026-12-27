@@ -1,7 +1,7 @@
 # Command-Line Reference
 
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
-> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Making a decision?** See [Choose your setup](../data-plane/choose-your-setup.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
 > **Looking for something specific?** [Configuration Reference](README.md) • [Operations](../operations/README.md) • [Performance](../performance/README.md)
 
@@ -16,7 +16,7 @@ flow --config-kdl /etc/flow/config.kdl
 Options:
       --config-kdl <CONFIG_KDL>                  Path to the configuration file in KDL format
       --validate-configs                         Validate all configuration data and exit
-      --validate-configs-with-network            Also check live network endpoints during validation
+      --validate-configs-with-network            Also check network endpoints and listener addresses
       --threads-per-service <THREADS_PER_SERVICE>  Worker threads per service
       --daemonize                                Run in the background after starting
       --upgrade                                  Take over an existing server's listeners
@@ -44,7 +44,7 @@ serving.
 > **If you omit it, Flow starts with an empty default configuration** — no listeners, no
 > routes. It will not serve anything. There is no error, only a log line saying
 > `No configuration file provided`. If Flow appears to start but nothing responds, check
-> that you actually passed this flag.
+> your unit file, entrypoint or wrapper script for this flag before the network.
 
 If the file is missing, malformed, or semantically invalid, Flow **exits immediately** with
 an error pointing at the problem. It does not start in a degraded state.
@@ -58,8 +58,18 @@ flow --config-kdl /etc/flow/config.kdl --validate-configs
 ```
 
 This runs the entire config pipeline: KDL syntax, every route, every connector attribute,
-every filter, and that no two listeners share an address. If it exits cleanly, the config is
-loadable.
+every filter, and that no two listeners share an address. The exit status is `0` when the
+configuration is valid.
+
+It also needs:
+
+- **A valid license**, found the same way as at a normal start. See [`--license-file`](#--license-file-path).
+- **`--config-kdl`**. Without it there is nothing to check, and the check passes.
+
+Backend hostnames are looked up, but a name that does not resolve only logs a message.
+
+With [`output "file"`](system.md#loggingapp-log), errors in the configuration are written to that file, not to
+the terminal. In CI, use the exit status.
 
 Because it binds nothing, it cannot tell whether a listener's port is already in use or whether
 an address exists on the host. Flow checks that when it actually starts, and refuses to start
@@ -77,8 +87,12 @@ This is the cheapest way to avoid a failed rollout.
 
 ## `--validate-configs-with-network`
 
-Extends `--validate-configs` to also perform checks that require live network access — for
-example, fetching JWKS endpoints to verify they are reachable and return valid key sets.
+Extends `--validate-configs` with two checks that a normal start also makes:
+
+- **JWKS endpoints** of [token authentication](../policies/token-auth.md) are fetched, to verify that they are
+  reachable and return valid keys.
+- **Listener addresses**, the metrics endpoint included, are opened for a moment, to verify that they are free. On
+  a host where Flow already runs with the same addresses, this check fails.
 
 ```bash
 flow --config-kdl /etc/flow/config.kdl --validate-configs --validate-configs-with-network
@@ -100,7 +114,7 @@ flow --config-kdl config.kdl --threads-per-service 4
 counting hyperthreads rather than physical cores buys you nothing and adds scheduling
 overhead.
 
-Normally you set `threads-per-service` in the `system` block of the config file instead.
+The default is 8. Normally you set `threads-per-service` in the `system` block of the config file instead.
 Use the flag when the same config is deployed to machines with different core counts.
 
 ## `--daemonize`
@@ -140,12 +154,14 @@ kill -SIGQUIT <old_pid>
 If you see `No incoming socket transfer` repeating, followed by
 `Giving up reading socket ... EAGAIN`, you did not send the signal, or you sent it too late.
 
-**Linux only** — the file-descriptor transfer does not work on macOS.
+An upgrade socket is required: set `upgrade-socket` in the config file, or `--upgrade-socket`.
+
+**Linux only**: on macOS, Flow refuses to start with this flag.
 
 This flag is deliberately **not** settable in the config file: it describes what *this
 invocation* should do, not what the service is.
 
-See [Operations](../operations/README.md) for the full procedure.
+See [Zero-downtime upgrades](../operations/upgrades.md) for the full procedure.
 
 ## `--upgrade-socket <PATH>`
 
@@ -162,7 +178,7 @@ path.
 ## `--license-file <PATH>`
 
 Path to Flow's signed license file. Flow **refuses to start** without a valid, unexpired
-license — this is checked before anything else, before any listener opens.
+license. It is checked after the configuration is read and before any listener opens.
 
 ```bash
 flow --config-kdl config.kdl --license-file /etc/flow/license.json
@@ -195,7 +211,7 @@ Prints Flow's version and exits — no config file needed, no license checked.
 
 ```bash
 flow --version
-# flow 0.2.0
+# flow 0.3.0
 ```
 
 The same version string every logged [file-log](../policies/file-log.md) record carries in its
@@ -227,8 +243,11 @@ in the foreground, remove `daemonize` from the config file.
 
 - Set in **only one** place → that value is used.
 - Set in **both**, and they **match** → fine.
-- Set in **both**, and they **differ** → **Flow refuses to start**, with a
-  `Mismatched commanded PID files` error.
+- Set in **both**, and they **differ** → **Flow refuses to start**:
+
+```
+Mismatched commanded PID files. CLI: "/tmp/other.pid", Config: "/var/run/flow.pid"
+```
 
 This is deliberate. Two processes disagreeing about where the pidfile or upgrade socket
 lives is exactly how an upgrade silently fails to hand over — so Flow treats a conflict as a
@@ -236,100 +255,6 @@ fatal error rather than quietly picking one.
 
 **In practice:** define `pid-file` and `upgrade-socket` in the config file, and don't pass
 the flags at all.
-
----
-
----
-
-## Gotchas
-
-Four behaviors that surprise people. None of them are bugs — but none of them are what you'd
-guess either.
-
-### 1. No `--config-kdl` is not an error
-
-```bash
-flow          # starts, serves nothing, exits 0 on shutdown
-```
-
-Flow does **not** fail when you forget the config flag. It starts with an empty default
-configuration — no listeners, no routes — logs `No configuration file provided`, and sits
-there. The process is healthy; it just has nothing to do.
-
-So **"Flow is running but nothing responds"** usually means the config flag never arrived —
-check your unit file, entrypoint, or wrapper script before you debug the network.
-
-Note the asymmetry: a config path that **exists but is bad** stops Flow immediately with an
-error. A config path that is **absent entirely** is silently accepted.
-
-### 2. You cannot turn a switch off from the command line
-
-There is no `--no-daemonize`, and adding one wouldn't help: the CLI switches are **combined**
-with the config file (logically OR'd), not substituted for it.
-
-<!-- check-docs: skip -->
-```kdl
-system {
-    daemonize true
-}
-```
-
-With that in your config, **every** invocation daemonizes. No flag will stop it. To run in
-the foreground, remove the line from the config file.
-
-The rule is: **a switch can be turned on from the CLI, never off.** This applies to
-`--daemonize`, `--upgrade`, and `--validate-configs`.
-
-### 3. A pidfile/socket disagreement is fatal, not a precedence contest
-
-```bash
-# config.kdl says:  pid-file "/var/run/flow.pid"
-flow --config-kdl config.kdl --pidfile /tmp/other.pid
-```
-
-This does **not** override. Flow **refuses to start**:
-
-```
-Mismatched commanded PID files. CLI: "/tmp/other.pid", Config: "/var/run/flow.pid"
-```
-
-The same applies to `--upgrade-socket`. Set them in **one** place — normally the config file
-— and don't pass the flags.
-
-This is deliberate. If the old and new process disagree about where the upgrade socket
-lives, the handoff silently fails and you drop connections. Flow would rather not start than
-let that happen quietly.
-
-### 4. `--upgrade` waits, then gives up
-
-`--upgrade` does not itself perform the upgrade. It starts a process that **waits ~6 seconds**
-for the old one to hand over its listeners — and the old one only does that when it receives
-`SIGQUIT`.
-
-If you start the new process and do nothing else, you get:
-
-```
-ERROR transfer_fd: No incoming socket transfer, sleep 1s and try again
-ERROR transfer_fd: Giving up reading socket from: /tmp/flow-upgrade.sock, error: EAGAIN
-```
-
-That is not a broken socket — **it means nobody sent the signal.** See
-[Operations](../operations/README.md).
-
-### 5. No license file is a hard failure, unlike no `--config-kdl`
-
-This is the opposite of gotcha #1. A missing `--config-kdl` is silently accepted (Flow starts,
-serves nothing). A missing or invalid **license** is not — Flow logs a clear error and exits
-immediately, before it even looks at your KDL config:
-
-```bash
-flow --config-kdl config.kdl
-# license: invalid — refusing to start
-```
-
-If you're following this guide for the first time and Flow exits immediately with a
-license-related error, that's expected — you need a license file in one of the three locations
-described in [Licensing](../operations/license.md), not a config problem to debug.
 
 ---
 

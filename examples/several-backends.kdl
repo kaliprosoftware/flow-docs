@@ -1,0 +1,43 @@
+// Several backends — hostnames and IP addresses together in one route.
+//
+// Replace the addresses with your own. Flow keeps the IP addresses, looks up
+// each hostname again in the background, and shares requests equally over all
+// addresses: a hostname with three addresses gets three times the requests of
+// one IP address. A backend that fails its `/health` check is taken out until
+// it recovers.
+//
+// Run it:
+//   export FLOW_LICENSE_FILE=/path/to/license.json
+//   flow --config-kdl several-backends.kdl
+//   curl http://localhost:8080/orders
+services {
+    Api {
+        listeners {
+            "127.0.0.1:8080"
+        }
+        routes {
+            route {
+                name "orders"
+                match {
+                    path-prefix "/orders"
+                }
+                allowed-methods "GET"
+                allowed-protocols "http" "h1"
+                connectors {
+                    load-balance {
+                        selection "RoundRobin"
+                        health-check "Active"
+                        health-check-path "/health"
+                    }
+                    // Fixed addresses.
+                    "10.0.0.5:8080"
+                    "10.0.0.6:8080"
+                    // A hostname, looked up again every 30 seconds.
+                    "orders-eu.internal:8080"
+                    // A hostname with TLS, looked up again every 60 seconds.
+                    "orders-us.internal:8443" tls-sni="orders-us.internal" dns-interval-secs=60
+                }
+            }
+        }
+    }
+}

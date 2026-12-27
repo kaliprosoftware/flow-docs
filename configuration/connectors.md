@@ -46,11 +46,33 @@ connectors {
 }
 ```
 
+One `connectors` block can hold as many IP addresses and hostnames as you need, in any order.
+
+```kdl
+connectors {
+    load-balance {
+        selection "RoundRobin"
+        health-check "Active"
+    }
+    "10.0.0.5:8080"
+    "10.0.0.6:8080"
+    "orders-eu.internal:8080"
+    "orders-us.internal:8443" tls-sni="orders-us.internal" dns-interval-secs=60
+}
+```
+
+- **IP addresses** are always kept.
+- **Hostnames** are each refreshed at their own `dns-interval-secs`. If one can no longer be resolved, the other connectors are not affected.
+- **Traffic** is shared per address, not per line: a hostname with three addresses gets three times the requests of one IP address.
+- **Protocol and TLS settings** belong to the connector, and apply to every address of its hostname. An address that several connectors have in common, with the same port, is one backend: the settings of an IP address connector win, then those of the hostname listed first.
+
+A complete configuration is in [`several-backends.kdl`](../examples/several-backends.kdl).
+
 ### Load balancing
 
 | `selection` | Order / behavior |
 |---|---|
-| `"RoundRobin"` | Cycles through backends in the order they are listed in the config — request 1 → first backend, request 2 → second, and so on, wrapping around. Default. |
+| `"RoundRobin"` | Takes the backends in turn, wrapping around. The turn follows their addresses, not the order in which you list them. Default. |
 | `"Random"` | Picks a backend at random for each request. No guaranteed order. |
 | `"FNV"` | FNV hash of the selector key — the same key always maps to the same backend. Sticky, but remaps all keys when the pool size changes. |
 | `"Ketama"` | Consistent hash of the selector key — sticky and stable under membership change. When a backend is added or removed, only a fraction of keys remap. Preferred over `"FNV"` when backends join or leave frequently. |
@@ -78,16 +100,16 @@ selection "Ketama" key="UriPath"
 
 | `discovery` | Behavior |
 |---|---|
-| `"Static"` | Fixed set of backends for the life of the process. IP addresses are used as-is. Hostname connectors are resolved **once at startup** via the OS resolver and only the **first A record** is kept — subsequent records and any future DNS changes are ignored until restart. No background work. |
+| `"Static"` | Fixed set of backends for the life of the process. IP addresses are used as-is. Hostname connectors are resolved **once at startup** via the OS resolver and only the **first address** is kept — other addresses and any future DNS changes are ignored until restart. No background work. |
 | `"Dns"` | Periodic DNS re-resolution. Flow resolves the connector hostname on startup and re-resolves it at the interval set by `dns-interval-secs` (default `30`). The backend pool is updated automatically when the address changes — no restart needed. |
 
 **When is each used?**
 
 Flow auto-detects the right mode from the connector address:
 - An IP address (e.g. `"10.0.0.1:3000"`) → `Static`
-- A hostname (e.g. `"backend.internal:443"`) → `Dns`
+- A hostname (e.g. `"backend.internal:443"`) → `Dns`. Several hostnames are refreshed separately, and IP addresses in the same block stay fixed.
 
-You can override the auto-detection by writing `discovery` explicitly in the `load-balance` block. The most common reason to do this is `discovery "Static"` with a hostname when you want a single stable connection target resolved once at startup (e.g. a well-known external host like `httpbin.org` whose IP rarely changes). Only the first A record is used — if you need resiliency across multiple IPs or automatic failover when an address changes, use `discovery "Dns"` instead.
+You can override the auto-detection by writing `discovery` explicitly in the `load-balance` block. The most common reason to do this is `discovery "Static"` with a hostname when you want a single stable connection target resolved once at startup (e.g. a well-known external host like `httpbin.org` whose IP rarely changes). Only the first address is used — if you need resiliency across multiple IPs or automatic failover when an address changes, use `discovery "Dns"` instead.
 
 ```kdl
 connectors {
@@ -160,7 +182,7 @@ The connector-level `dns-interval-secs` attribute controls how often Flow re-res
 
 | Connector attribute | Default | Meaning |
 |---|---|---|
-| `dns-interval-secs` | `30` | Seconds between DNS re-resolution attempts for this hostname. Only applies to `discovery "Dns"` connectors; ignored on IP-address connectors. Lower values pick up DNS changes faster at the cost of more resolver queries. |
+| `dns-interval-secs` | `30` | Seconds between DNS re-resolution attempts for this hostname. Only applies to `discovery "Dns"` connectors; ignored on IP-address connectors. At least 1. A value below the TTL of the record has no effect: see [Refreshing](dns.md#refreshing-how-changes-are-picked-up). |
 
 **Startup behavior**: Flow resolves every DNS connector hostname at startup before opening any listener. If a hostname fails to resolve at startup, Flow starts with an empty backend pool for that connector and logs an error — every request to a route backed by that connector receives `502` until the next re-resolution succeeds, so the empty pool is a fault, not a warning. Flow does not refuse to start on a DNS failure; a transient resolver blip does not prevent the process from coming up.
 
@@ -170,41 +192,32 @@ The connector-level `dns-interval-secs` attribute controls how often Flow re-res
 
 ### Health checking
 
-`health-check` in the `load-balance` block controls backend probing. `"None"` (the default) sends no probes; `"Active"` sends a periodic HTTP GET to each backend. Health checking works with static and DNS-discovered connectors.
+`health-check` in the `load-balance` block controls probing. `"None"` (the default) sends no probes; `"Active"` sends a periodic HTTP GET to each backend. It works with static and DNS-discovered connectors.
 
 ```kdl
 connectors {
     load-balance {
         selection "RoundRobin"
         health-check "Active"
-        health-check-path "/healthz"       // default
-        health-check-interval-secs 10      // default
-        health-check-timeout-secs 2        // default
-        unhealthy-threshold 3              // default
-        healthy-threshold 2                // default
+        health-check-path "/healthz"
     }
     "10.0.0.1:3000"
     "10.0.0.2:3000"
 }
 ```
 
-All fields except `health-check "Active"` are optional. For what each field does, how probing works, and when to combine it with circuit breaking, see [Health checking](../policies/health-checking.md).
+For every field and its default, see [Health checking](../policies/health-checking.md#options).
 
 ### Circuit breaking
 
-`circuit-breaker` is a block inside `load-balance` that trips a backend when its error rate on real traffic exceeds a threshold.
+`circuit-breaker` is a block inside `load-balance` that watches the error rate of each backend on real traffic. An empty block turns it on with the defaults.
 
 ```kdl
 connectors {
     load-balance {
         selection "RoundRobin"
         circuit-breaker {
-            error-threshold-pct 50           // default
-            window-secs 60                   // default
-            min-requests 5                   // default
-            cooldown-secs 30                 // default
-            probe-requests 1                 // default
-            window-strategy "SlidingWindow"  // default; or "TimeBuckets"
+            error-threshold-pct 50
         }
     }
     "10.0.0.1:3000"
@@ -212,7 +225,7 @@ connectors {
 }
 ```
 
-All fields are optional. `bucket-count` (default `10`, at least `2`) is valid only with `window-strategy "TimeBuckets"`. For what each field does, the state machine, the window strategies, and tuning, see [Circuit breaker](../policies/circuit-breaker.md).
+For every field and its default, see [Circuit breaker](../policies/circuit-breaker.md#options).
 
 ### Disabled connectors
 
@@ -230,8 +243,8 @@ The address and attributes are still checked for syntax, so a typo fails when th
 
 | Attribute | Meaning |
 |---|---|
-| `proto` | `h1-only`, `h2-only`, `h2-or-h1`, `grpc`, or `grpcs`. Omitted means HTTP/1.1. `grpc` and `grpcs` declare a gRPC backend: see below. See the strictness note below. |
-| `tls-sni` | Enables TLS to the upstream, with this SNI/hostname. **Required for HTTP/2 over TLS.** |
+| `proto` | `h1-only`, `h2-only`, `h2-or-h1`, `grpc`, or `grpcs`. If omitted: `h2-or-h1` with `tls-sni`, HTTP/1.1 without it. `grpc` and `grpcs` declare a gRPC backend: see below. `h2-only` is strict: see below. |
+| `tls-sni` | Enables TLS to the upstream, with this SNI/hostname. **Required for HTTP/2 over TLS**, except on a hostname connector with `proto="h2-only"`, `"h2-or-h1"` or `"grpcs"`, which uses its own hostname (not with `allow-h2c=true`). |
 | `allow-h2c` | Opt in to **cleartext HTTP/2**. Requires `proto="h2-only"` and **no** `tls-sni`. `proto="grpc"` implies it. |
 | `verify-cert` | Verify the upstream's certificate chain. Default `true`. |
 | `verify-hostname` | Verify the hostname against the cert. Default `true`. Useful to disable when the cert has an IP SAN. |
@@ -243,7 +256,8 @@ The address and attributes are still checked for syntax, so a typo fails when th
 |---|---|
 | HTTP/1.1, cleartext | *(nothing — the default)* |
 | HTTP/1.1 over TLS | `tls-sni="host"` `proto="h1-only"` |
-| HTTP/2 over TLS | `tls-sni="host"` `proto="h2-only"` (or `h2-or-h1` to allow fallback) |
+| HTTP/2 over TLS, or HTTP/1.1 if the backend has no HTTP/2 | `tls-sni="host"` |
+| HTTP/2 over TLS only | `tls-sni="host"` `proto="h2-only"` |
 | **HTTP/2 cleartext (h2c)** | `proto="h2-only"` `allow-h2c=true` |
 
 `allow-h2c` is mutually exclusive with `tls-sni` and rejects `h2-or-h1` — cleartext has no
@@ -266,24 +280,10 @@ prior-knowledge h2c or the connection fails.
 > hostname uses that hostname, so `tls-sni` is optional there; a connector written as an IP address has no name to use
 > and is refused without it.
 
-> #### `h2-only` is strict — it will not silently fall back to HTTP/1.1
->
-> When you set `proto="h2-only"`, Flow **requires** the backend connection to be HTTP/2.
-> If the backend does not negotiate HTTP/2 over TLS (it only speaks HTTP/1.1, is
-> misconfigured, or an intermediary strips the `h2` ALPN), Flow returns **502** for that
-> request rather than quietly proxying it over HTTP/1.1. This surfaces the mismatch instead
-> of hiding it — a connector labelled `h2-only` that is actually talking HTTP/1.1 is almost
-> always a configuration error you want to know about.
->
-> If HTTP/1.1 is an acceptable outcome for that backend, use **`proto="h2-or-h1"`** instead:
-> it advertises both protocols and cleanly uses whichever the backend supports (and upgrades
-> to HTTP/2 automatically if the backend gains support later — no config change). Cleartext
-> **h2c** is inherently strict the same way: a backend that does not speak prior-knowledge
-> h2c fails to connect rather than falling back.
+`h2-only` is strict: if the backend answers over HTTP/1.1, Flow returns `502`. Use `h2-or-h1` where HTTP/1.1 is acceptable. See
+[Strict HTTP/2](../data-plane/tls-and-http2.md#strict-http2-h2-only).
 
-Use h2c to drop upstream TLS crypto while keeping HTTP/2 multiplexing. It is the fastest
-configuration Flow offers, but the hop is unencrypted — only use it on trusted internal
-networks. See [Performance](../performance/README.md).
+An h2c hop is not encrypted. Before you use it, see [Choosing an upstream configuration](../performance/README.md#choosing-an-upstream-configuration).
 
 > ⚠️ **`verify-cert=false` disables all certificate validation** for that connector,
 > including against forged certificates. Development and testing only.
@@ -298,7 +298,7 @@ networks. See [Performance](../performance/README.md).
 | `write-timeout-secs` | none | ✅ | ✅ | Max wait per write to the upstream. **Never set on streaming backends** for the same reason. |
 | `h2-ping-interval-secs` | none | — | ✅ | HTTP/2 keepalive PING interval. Use instead of `read-timeout-secs` on long-lived HTTP/2 connections. |
 
-`read-timeout-secs` and `write-timeout-secs` default to no timeout (unlimited wait). They apply to **both H1 and H2** upstream connections — unlike the downstream timeouts below, which are H1-only.
+`read-timeout-secs` and `write-timeout-secs` default to no timeout (unlimited wait). They apply to **both H1 and H2** upstream connections — unlike the client-side [timeouts of a route](routes.md), which are H1-only.
 
 **`max-h2-streams`** is the one worth understanding. It controls how many requests Flow can
 have in flight over a *single* upstream connection. Multiplexing is the main reason to use

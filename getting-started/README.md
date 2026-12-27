@@ -2,10 +2,10 @@
 
 > **New here?** You're in the right place
 > **Want more context?** See [Technical Overview](technical-overview.md)
-> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Making a decision?** See [Choose your setup](../data-plane/choose-your-setup.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
 
-This guide takes you from an empty directory to a working gateway in a few minutes.
+This guide takes you from an empty directory to a working gateway in a few minutes. It sets up a [data plane](../data-plane/README.md), which is Flow itself. For the control plane, see [Connect a data plane](../control-plane/connect-a-data-plane.md).
 
 ## Supported operating systems
 
@@ -88,7 +88,7 @@ flow --config-kdl myconfig.kdl --license-file /path/to/license.json
 ```
 
 > If Flow exits immediately with a license error instead of starting, see
-> [Licensing](../operations/license.md) — this is a separate check from your config file, and happens first.
+> [Licensing](../operations/license.md) — this is a separate check, after your config file is read.
 
 Then send a request:
 
@@ -101,7 +101,7 @@ You should see the response from your backend on port 3000.
 ## Add TLS
 
 To terminate HTTPS, give the listener a certificate and key. To also offer HTTP/2, set
-`offer-h2=true` (HTTP/2 on the listener requires TLS):
+`offer-h2=true` (the default on a listener with TLS):
 
 ```kdl
 listeners {
@@ -189,6 +189,7 @@ see [the `name` setting](../configuration/routes.md#name-required).
 
 ## Where to go next
 
+- [Connect a data plane](../control-plane/connect-a-data-plane.md) — see your Flow instances in the control plane
 - [Configuration](../configuration/README.md) — every option, including upstream TLS and tuning
 - [Routing](../configuration/routing.md) — header matching, SNI, regex, and how ties are scored
 - [Policies](../policies/README.md) — rate limiting, IP blocking, header rewriting

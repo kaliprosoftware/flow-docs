@@ -6,7 +6,7 @@ Phase: `request-filters` (reads incoming header, stores ID, writes to downstream
 ## When to use it
 
 - **Log correlation** — one header ties the client, gateway, and every downstream service together without a tracing agent
-- **Debug / support** — include the request ID in error responses so callers can report it to your team
+- **Debug / support** — return the ID with your backend's responses, so callers can report it to your team
 - **Anti-spoofing** — set `trust-incoming=false` when the upstream must never trust a client-supplied ID
 - **Multi-service fan-out** — attach at service level so every route gets a correlation ID without per-route config
 
@@ -24,19 +24,24 @@ path-control {
 
 Flow reads `x-request-id` from the incoming request. If present and non-empty, it is reused as-is — the same ID travels from the client through Flow to every upstream. If absent, Flow generates a new ID. The ID is forwarded to the upstream on every request.
 
-## Scenario: behind AWS ALB, Nginx, or Envoy
+## Scenario: behind Envoy, Nginx or AWS ALB
 
-AWS ALB, Nginx (`$request_id`), and Envoy all generate and propagate `x-request-id` automatically. If Flow sits behind any of these, the upstream component has already stamped an ID on the request before Flow sees it.
+A proxy in front of Flow may already have put an ID on the request:
 
-With the default config (`trust-incoming=true`, `header="x-request-id"`), Flow reuses that ID — **no config needed**. The same ID flows end-to-end from the load balancer through Flow to every upstream without duplication or overwriting.
+| In front of Flow | Header | What to do |
+|---|---|---|
+| Envoy | `x-request-id`, by default | Nothing |
+| Nginx | None by default | Add `proxy_set_header X-Request-ID $request_id;` in Nginx |
+| AWS ALB | `X-Amzn-Trace-Id` | Set `header="x-amzn-trace-id"` in Flow |
+
+With the default config (`trust-incoming=true`, `header="x-request-id"`), Flow reuses the ID in `x-request-id`. The same ID goes from the proxy through Flow to every backend.
 
 ```kdl
-// Zero config needed when behind AWS ALB, Nginx, or Envoy.
-// Flow reuses the x-request-id they inject.
+// Reuses the x-request-id that Envoy, or Nginx with the line above, sends.
 filter kind="correlation-id"
 ```
 
-If you run Flow as the outermost entry point with no upstream load balancer, this same config generates the ID itself instead.
+If nothing in front of Flow sends an ID, this same config generates the ID itself instead.
 
 ## Scenario: client supplies its own correlation ID
 
@@ -64,7 +69,7 @@ filter kind="correlation-id" header="traceparent" trust-incoming=true
 
 With this config, a request carrying `traceparent` passes through Flow to the upstream without modification — the existing trace context is preserved end-to-end.
 
-**Limitation:** this is header passthrough only. Flow does not generate valid W3C trace context values, create spans, or record trace data. A request without `traceparent` gets a plain UUID injected under that header — not a valid trace context.
+**Limitation:** this is header passthrough only. Flow does not generate valid W3C trace context values, create spans, or record trace data. A request without `traceparent` gets an ID from Flow's generator under that header — not a valid trace context.
 
 Full OTel integration (span creation, `traceparent` generation, `tracestate` propagation, trace export) is a separate capability, and it would make the correlation-id passthrough approach here unnecessary for OTel stacks.
 
@@ -92,20 +97,23 @@ filter kind="correlation-id" echo-downstream=true
 the ID of whichever request originally populated the cache entry — correct even though a hit
 never contacts the backend.
 
+**Responses from Flow itself:** the ID is only added to responses from your backend and to cached copies of them. An error or rejection
+that Flow writes, such as a `401`, `429` or `502`, does not carry it. The ID is in the [request log](file-log.md) as `request_id`.
+
 **With `redirect` or `request-termination`:** if either answers every request on this route and
 is written *after* `correlation-id` in `request-filters`, the response is sent before the echo
 would be added, so `echo-downstream` never reaches the client — the ID is still generated and
 available to logs, just not echoed. Flow warns about this at config load; see [Order checks when
-the configuration loads](README.md#order-checks-when-the-configuration-loads).
+the configuration loads](order.md#order-checks-when-the-configuration-loads).
 
 ## Generators
 
 | Generator | Format | Use case |
 |---|---|---|
-| `uuid-counter` (default) | `<worker-uuid>#<n>` | Unique per request, monotonically numbered per worker — easy to correlate in logs |
-| `uuid-v4` | UUID v4 string | Globally unique, no per-worker sequence — use when IDs must be unguessable across workers |
+| `uuid-counter` (default) | `<uuid>#<n>` | Unique per request and numbered in order — easy to follow in logs |
+| `uuid-v4` | UUID v4 string | Random for every request — use when IDs must not be guessable |
 
-`uuid-counter` generates a UUID once at startup per worker process and appends a monotonically incrementing counter. IDs from different workers have different UUID prefixes; IDs within one worker are ordered by the suffix — which aids log sorting and correlation.
+`uuid-counter` generates a UUID when Flow starts and adds a number that goes up by one with each ID. Each `correlation-id` filter in the configuration has its own UUID and its own count, and both are new after a restart.
 
 ```kdl
 filter kind="correlation-id" generator="uuid-v4"
@@ -117,7 +125,7 @@ filter kind="correlation-id" generator="uuid-v4"
 |---|---|---|
 | `header` | `x-request-id` | Header name to read, write, and optionally echo. Set to `x-correlation-id` for Azure/enterprise stacks, `traceparent` for OTel passthrough, or any custom name. |
 | `generator` | `uuid-counter` | ID generation strategy when no incoming header is reused. `uuid-v4` or `uuid-counter`. |
-| `trust-incoming` | `true` | When `true`, a non-empty incoming header is reused as-is (for AWS/Nginx/client-supplied IDs). When `false`, always generate a fresh ID (anti-spoofing). |
+| `trust-incoming` | `true` | When `true`, a non-empty incoming header is reused as-is (from a proxy or the client). When `false`, always generate a fresh ID (anti-spoofing). |
 | `echo-downstream` | `false` | When `true`, the correlation ID is written to the response header. |
 
 ## Where to attach it

@@ -1,131 +1,63 @@
 # Where Flow Fits
 
-> **See also:** [How Flow Behaves](../operations/behavior.md) • [Roadmap](../roadmap.md) • [FAQ](../getting-started/faq.md)
+> **See also:** [Technical Overview](../getting-started/technical-overview.md) • [How Flow Behaves](../operations/behavior.md) • [Roadmap](../roadmap.md) • [FAQ](../getting-started/faq.md)
 
-Flow is a high-performance API and AI gateway: an API gateway today, growing into a gateway for LLMs, MCP servers, and AI agents. This page shows where it sits in an architecture and what to run alongside it. For what is available and what is planned, see the [Roadmap](../roadmap.md).
+Flow is one gateway for your API and AI traffic. It runs on your own servers, between your clients and your backends, and does the work that every service would otherwise do for itself: encryption, authentication, limits, routing and handling failures.
 
----
+This page helps you decide whether it suits what you are building.
 
-## Service mesh
+## What you can use it for
 
-**Service meshes** (Istio, Linkerd, Consul Connect) manage traffic between microservices through a sidecar proxy next to every workload.
+| You want to | What Flow does | Read |
+|---|---|---|
+| Put many services behind one address | Sends each request to the right backend by path, header or hostname | [Routing](../configuration/routing.md) |
+| Let in only the right clients | Checks a token before the request reaches a backend, and allows or blocks IP ranges | [Secure an API](../data-plane/secure-an-api.md) |
+| Protect backends from too much traffic | Limits requests per client, IP, path or token claim, and the size of requests and responses | [Limit traffic](../data-plane/limit-traffic.md) |
+| Stay available when a backend fails | Checks backends, stops sending traffic to one that fails, and uses the others | [Handle backend failures](../data-plane/handle-backend-failures.md) |
+| Carry more than REST | Handles gRPC, Server-Sent Events and WebSocket on the same gateway, with the same configuration file | [What Flow carries](../data-plane/what-flow-carries.md) |
+| Control calls to LLM providers, MCP servers and agents | Lets in only your applications, and limits requests for each application or MCP tool | [AI gateway](../ai-gateway/README.md) |
+| Answer repeated requests faster | Keeps responses in memory and answers from there | [Response caching](../policies/cache-response.md) |
+| See what is happening | Provides metrics, access logs and timing for each route | [Metrics](../operations/metrics.md) |
 
-Flow is a **central gateway**, not a sidecar. Backends are configured explicitly, with DNS names re-resolved in the background, and TLS is between Flow and each backend, not enforced mesh-wide.
+## Why Flow
 
-**Choose Flow when**:
-- You have a central gateway and a set of backend services
-- You want simplicity over full mesh observability
-- You need HTTP/2 multiplexing and very high throughput at the edge
-- You need token authentication and traffic policies at the gateway layer
+- **Small:** it needs little memory and CPU, so it runs on small machines. See [Performance](../performance/README.md).
+- **Fast:** it adds microseconds to a request, not milliseconds. See [the latency Flow adds](../performance/README.md#the-latency-flow-adds).
+- **HTTP/2 all the way:** to your clients and to your backends, with or without TLS. See [TLS and HTTP/2](../data-plane/tls-and-http2.md).
+- **Simple to run:** one program and one configuration file, with no database.
+- **Independent instances:** each one works by itself. To grow, start another with the same file.
+- **Yours:** it runs where you decide, and your traffic goes only to the backends you configure.
 
-**Choose a service mesh when**:
-- You run hundreds of microservices with complex inter-dependencies
-- You need automatic service discovery and load balancing between every service pair
-- You need distributed tracing and metrics for every internal hop
-- You need mTLS enforced automatically between all services
+For measurements next to other gateways, see [Comparisons](comparisons/README.md).
 
-**Together:** run Flow as the ingress gateway in front of the mesh. Flow handles external traffic and API policies; the mesh handles internal traffic.
-
----
-
-## Load balancer
-
-**Traditional load balancers** (F5, AWS ELB, Citrix) distribute traffic across server pools, with geographic routing and cross-region failover.
-
-Flow load balances HTTP traffic across the backends of a route:
-- HTTP/2-aware balancing: round-robin, random, and consistent hashing
-- DNS name resolution for upstream hostnames, with background refresh
-- Active health checking: `health-check "Active"` in the `load-balance` block
-- Circuit breaking: `circuit-breaker { }` inside any `load-balance` block
-
-**Choose Flow when**:
-- You need HTTP routing by path, header, or SNI, not only L4 distribution
-- You need token authentication and rate limiting next to routing
-- Your orchestrator (for example Kubernetes) handles backend health and auto-scaling
-
-**Put a load balancer in front of Flow for**:
-- Multi-region failover across data centers
-- Non-HTTP protocols such as raw TCP and UDP
-- Geographic routing by IP geolocation
+## Where it runs
 
 ```
-Internet
-    |
-    v
-[Load Balancer] (geographic failover, multi-region)
-    |
-    v
-[Flow Cluster] (HTTP routing, auth, rate limiting, policies)
-    |
-    v
-[Backends]
-```
-
----
-
-## WAF
-
-**Web Application Firewalls** (Cloudflare WAF, ModSecurity, AWS WAF) inspect requests for threats such as SQL injection, XSS, the OWASP Top 10, bot traffic, and volumetric DDoS.
-
-Flow protects the traffic it routes with:
-- IP and CIDR restriction
-- Rate limiting per IP, per path, or per client
-- Bearer token authentication before routing
-
-For full WAF protection, place a managed WAF in front of Flow:
-
-```
-Internet
-    |
-    v
-[WAF] (OWASP, bot detection, DDoS mitigation)
-    |
-    v
-[Flow] (routing, auth, rate limiting, policies)
-    |
-    v
-[Backends]
-```
-
-> **Planned:** request validation, injection and bot protection, and JSON and XML threat limits. See [Roadmap](../roadmap.md#security-and-authentication).
-
----
-
-## Caches and CDNs
-
-Flow caches responses in memory on each instance; see [Cache response](../policies/cache-response.md). Run a shared cache or a CDN alongside Flow when you need a cache shared across instances or kept across restarts. The same page shows how.
-
----
-
-## What to use with Flow
-
-Flow sits between the network edge and your backends.
-
-```
-Internet
+Clients: web, mobile, partners, AI applications
   |
   v
-[CDN or WAF] (optional: caching, DDoS, bot protection)
+[Flow]  TLS, routing, authentication, limits, caching, metrics
   |
-  v
-[Load Balancer] (optional: geographic failover)
-  |
-  v
-[Flow] (routing, TLS, auth, rate limiting, header policies)
-  |
-  v
-[Orchestrator: Kubernetes / DNS] (backend health, discovery)
-  |
-  v
-[Backend Services]
+  +--> Your services: REST, gRPC, WebSocket
+  +--> LLM providers
+  +--> MCP servers and agents
 ```
 
----
+Flow runs on a virtual machine, on your own hardware, or in a container, with or without Kubernetes. See [supported operating systems](../getting-started/README.md#supported-operating-systems). With several instances, put a load balancer in front of them. The [control plane](../control-plane/README.md) can show them all in one place.
+
+## Fits in with what you have
+
+| You already run | Where Flow goes | What Flow adds |
+|---|---|---|
+| A load balancer | Behind it, as one or several instances | Routing by path and header, authentication, limits and caching |
+| A web application firewall (WAF) | Behind it | Token checks, IP rules and limits for each client |
+| A CDN | Behind it | Caching of API responses close to your services, and control over every API call |
+| A service mesh | In front of it, as the entrance | One place for authentication, limits and routing of traffic from outside |
+| Kubernetes | In front of your services, reached by their DNS names | The same gateway and configuration file as outside Kubernetes |
 
 ## Next steps
 
-- **Is Flow right for your use case?** See [Design Decisions](design-decisions.md)
-- **What does Flow do in detail?** See [Technical Overview](../getting-started/technical-overview.md)
-- **Which policies are available?** See [Policies](../policies/README.md)
-- **Performance and capacity?** See [Performance](../performance/README.md)
-- **What is released?** See [Changelog](../changelog.md)
+- **Try it:** the [quick start](../README.md#quick-start) sends a first request through Flow
+- **Plan your setup:** [Choose your setup](../data-plane/choose-your-setup.md) compares protocols, load balancing and policies
+- **Check a feature:** the [Roadmap](../roadmap.md) says what is available and what is planned
+- **Know what to expect:** [How Flow Behaves](../operations/behavior.md) describes errors, limits and restarts

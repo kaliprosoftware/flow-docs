@@ -7,7 +7,7 @@ Phase: `request-filters`.
 
 - **Maintenance mode** — return 503 for all traffic during a planned outage
 - **Deprecated endpoint sunset** — return 410 Gone with a migration message
-- **Emergency kill switch** — block a specific route or service instantly without removing it from config
+- **Emergency kill switch** — block a specific route or service without removing it from config
 - **Static mock** — return a fixed response on a route during integration testing
 
 ## Basic usage
@@ -69,7 +69,7 @@ Activate with:
 curl -H "x-maintenance: 1" https://api.example.com/endpoint
 ```
 
-Or via query parameter:
+Or via query parameter. Write its name in lowercase in the request, even if the config has capitals:
 ```bash
 curl "https://api.example.com/endpoint?x-maintenance=1"
 ```
@@ -89,8 +89,8 @@ filter kind="request-termination" status=503 message="Unavailable" {
 
 ## Emergency kill switch
 
-Block a specific route instantly — no upstream is called, config change takes effect on next
-reload without removing or restructuring the route:
+Block a specific route without removing or restructuring it. No upstream is called. Like every
+[configuration change](../operations/behavior.md#configuration-changes), it takes effect when Flow is restarted or upgraded:
 
 ```kdl
 route {
@@ -98,6 +98,8 @@ route {
     match {
         path-prefix "/api/payments"
     }
+    allowed-methods "GET" "POST"
+    allowed-protocols "https" "h2"
     connectors {
         "10.0.0.5:8080"
     }
@@ -109,7 +111,7 @@ route {
 }
 ```
 
-Remove the filter line and reload to re-enable — the route and upstream are untouched.
+Remove the filter line and restart or upgrade Flow to re-enable — the route and upstream are untouched.
 
 ## Static mock response
 
@@ -121,6 +123,8 @@ route {
     match {
         path-prefix "/api/v2/orders"
     }
+    allowed-methods "GET"
+    allowed-protocols "https" "h2"
     connectors {
         "10.0.0.5:8080"
     }
@@ -144,6 +148,12 @@ route {
 | `content-type` | — | `Content-Type` header for `body`. Required when `body` is set; not valid without it. |
 | `trigger` | — | Header or query parameter name. When set, only terminate if that name is present on the request; otherwise pass through. |
 | `headers { }` | — | Optional block of extra response headers. Each entry: `header key="Name" value="val"`. |
+
+## On a gRPC route
+
+A status outside `2xx` is sent as a gRPC error with the matching `grpc-status`. `message`, `body` and `headers` are not
+sent; the error text is the standard name of the status, such as `Service Unavailable`. See
+[Errors Flow produces on a gRPC route](../data-plane/grpc.md#errors-flow-produces-on-a-grpc-route).
 
 ## Distinction from `redirect`
 
@@ -177,6 +187,8 @@ route {
     match {
         path-prefix "/api/v1/legacy"
     }
+    allowed-methods "GET" "POST"
+    allowed-protocols "https" "h2"
     connectors {
         "10.0.0.5:8080"
     }

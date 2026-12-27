@@ -1,10 +1,10 @@
 # Performance
 
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
-> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Making a decision?** See [Choose your setup](../data-plane/choose-your-setup.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
 > **Tuning for throughput?** See [Tuning Flow for performance](tuning.md)
-> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Operations](../operations/README.md)
+> **Looking for something specific?** [TLS and HTTP/2](../data-plane/tls-and-http2.md) • [Configuration Reference](../configuration/README.md) • [Routing](../configuration/routing.md) • [Operations](../operations/README.md)
 
 Flow is a **high-throughput, low-overhead** gateway. These are its benchmark results — every figure
 was measured on a machine with **just 2 CPU cores**.
@@ -171,7 +171,7 @@ For the config and the trade-offs, see
 ## Memory footprint
 
 Flow's resident memory stayed between **~20 MB and ~60 MB** across every configuration measured —
-roughly **9–10× smaller on average** than the gateways compared in [Comparisons](../comparisons/README.md).
+roughly **9–10× smaller on average** than the gateways compared in [Comparisons](../evaluate/comparisons/README.md).
 Memory is never the limit here: CPU saturates first.
 
 It grows with the number of **concurrent connections** (each holds request/response buffers), not

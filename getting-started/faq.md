@@ -9,36 +9,36 @@ Questions run top-down from product and positioning to the technical detail: wha
 **Is Flow a service mesh, a load balancer, or a WAF?** 
 Flow sits alongside them; see [Where Flow Fits](../evaluate/README.md).
 
-The discovery and governance surfaces below each ship on their own timeline, so they are listed separately. For the current status of all of them, see [Discovery & governance](../discovery/README.md).
+The discovery and governance surfaces below each ship on their own timeline, so they are listed separately. For the current status of all of them, see [Discovery & governance](../ai-gateway/discovery/README.md).
 
 **Does Flow have an MCP server registry?** 
-Not yet — the [MCP registry](../discovery/mcp-registry.md), where teams register MCP servers for discovery and governance, is on the [Roadmap](../roadmap.md#gateways). Flow carries MCP traffic today; the registry builds on top of it.
+Not yet — the [MCP registry](../ai-gateway/discovery/mcp-registry.md), where teams register MCP servers for discovery and governance, is on the [Roadmap](../roadmap.md#gateways). Flow carries MCP traffic today; the registry builds on top of it.
 
 **Does Flow have an agent registry?** 
-Not yet — the [Agent registry](../discovery/agent-registry.md), where teams register their agents for discovery and governance, is on the [Roadmap](../roadmap.md#gateways). Flow carries agent (A2A) traffic today; the registry builds on top of it.
+Not yet — the [Agent registry](../ai-gateway/discovery/agent-registry.md), where teams register their agents for discovery and governance, is on the [Roadmap](../roadmap.md#gateways). Flow carries agent (A2A) traffic today; the registry builds on top of it.
 
 **Does Flow have a skills registry?** 
-Not yet — the [Skills registry](../discovery/skills-registry.md), for discovering and governing the skills available across your platform, is on the [Roadmap](../roadmap.md#gateways).
+Not yet — the [Skills registry](../ai-gateway/discovery/skills-registry.md), for discovering and governing the skills available across your platform, is on the [Roadmap](../roadmap.md#gateways).
 
 **Does Flow have a model catalogue?** 
-Not yet — the [Model catalogue](../discovery/model-catalogue.md), the organization's central list of purchased models with per-team access control and usage records, is on the [Roadmap](../roadmap.md#gateways). Flow routes to the model providers you configure today; the catalogue builds on top of it.
+Not yet — the [Model catalogue](../ai-gateway/discovery/model-catalogue.md), the organization's central list of purchased models with per-team access control and usage records, is on the [Roadmap](../roadmap.md#gateways). Flow routes to the model providers you configure today; the catalogue builds on top of it.
 
 ## Traffic and protocols
 
 **Can Flow proxy gRPC?** 
-Yes. gRPC over cleartext HTTP/2 or TLS, on either hop between the client, Flow and the backend, including streaming calls, is proxied end to end. See [gRPC](../traffic/non-rest.md#grpc).
+Yes. gRPC over cleartext HTTP/2 or TLS, on either hop between the client, Flow and the backend, including streaming calls, is proxied end to end. See [gRPC](../data-plane/grpc.md).
 
 **Can Flow do virtual hosting?** 
 Yes, by TLS SNI or by header matching. See [Routing](../configuration/routing.md).
 
 **Can Flow sit in front of an LLM provider?** 
-Yes, for the traffic today. LLM provider APIs are HTTPS with Server-Sent Events for streaming — protocols Flow already handles — so Flow routes, secures, rate-limits and caches that traffic now; it is the foundation the LLM gateway builds on. The AI-aware control layer (token and spend budgets, model routing, provider failover, AI caching, guardrails) is on the [Roadmap](../roadmap.md#gateways). See [LLM gateway](../llm/README.md).
+Yes, for the traffic today. LLM provider APIs are HTTPS with Server-Sent Events for streaming — protocols Flow already handles — so Flow routes, secures and rate-limits that traffic now; it is the foundation the LLM gateway builds on. The AI-aware control layer (token and spend budgets, model routing, provider failover, AI caching, guardrails) is on the [Roadmap](../roadmap.md#gateways). See [LLM gateway](../ai-gateway/llm.md).
 
 **Can Flow proxy MCP traffic?** 
-Yes. MCP is JSON-RPC over HTTP (Streamable HTTP with SSE) — Flow carries it today with routing, security and rate limiting as the foundation; tool-level access control and MCP-aware guardrails are on the [Roadmap](../roadmap.md#gateways). See [MCP gateway](../mcp/README.md).
+Yes. MCP is JSON-RPC over HTTP (Streamable HTTP with SSE) — Flow carries it today with routing, security and rate limiting as the foundation; tool-level access control and MCP-aware guardrails are on the [Roadmap](../roadmap.md#gateways). See [MCP gateway](../ai-gateway/mcp.md).
 
 **Can Flow handle agent-to-agent (A2A) traffic?** 
-Yes. A2A is HTTP with JSON-RPC and SSE — Flow carries it today with routing, security and rate limiting as the foundation; agent-aware control such as iteration budgets and task correlation is on the [Roadmap](../roadmap.md#gateways). See [Agent gateway](../agents/README.md).
+Yes. A2A is HTTP with JSON-RPC and SSE — Flow carries it today with routing, security and rate limiting as the foundation; agent-aware control such as iteration budgets and task correlation is on the [Roadmap](../roadmap.md#gateways). See [Agent gateway](../ai-gateway/agents.md).
 
 ## Policies and traffic control
 

@@ -1,9 +1,9 @@
 # Routing
 
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
-> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Making a decision?** See [Choose your setup](../data-plane/choose-your-setup.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
-> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Configuration Reference](README.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [TLS and HTTP/2](../data-plane/tls-and-http2.md) • [Configuration Reference](README.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
 
 Flow picks exactly one route per request. This page covers the matchers you can write and
 how Flow decides which route wins when several match. For a complete, runnable config, see
@@ -24,6 +24,9 @@ route {
 ```
 
 ## Matchers
+
+Paths are matched in their normalized form (see `path-prefix`). The backend still receives the path as the client sent it,
+unless you rewrite it with [URI transform](../policies/uri-transform.md).
 
 ### `path-prefix`
 
@@ -76,14 +79,15 @@ Two more rules:
   scores higher, any more specific route still wins, and `"/"` only receives requests that no
   other route matched.
 - **Write prefixes without a trailing slash.** Flow normalizes the request path before matching
-  (it collapses repeated slashes, resolves `.` and `..` segments and drops a trailing slash), so
+  (it decodes percent-encoded characters, collapses repeated slashes, resolves `.` and `..` segments and drops
+  a trailing slash), so
   a prefix ending in `/` could never match. Flow removes the trailing slash when it loads the
   config (`"/api/"` is used as `"/api"`) and logs a warning with the config line; remove the
   slash from the config to silence it.
 
 ### `path-regex`
 
-Matches when the URI path satisfies a regular expression.
+Matches when a regular expression finds a match anywhere in the path. Use `^` and `$` to match the whole path.
 
 ```kdl
 match {
@@ -93,7 +97,7 @@ match {
 
 ### `header`
 
-Matches when a named request header's value satisfies a regex.
+Matches when a regular expression finds a match in the value of the named request header. If the header is sent more than once, only the first value is used.
 
 ```kdl
 match {
@@ -105,7 +109,7 @@ Useful for multi-tenant routing and API versioning.
 
 ### `sni`
 
-Exact match on the TLS SNI (or the `Host` header on plain HTTP), with the port stripped.
+Exact match on the TLS SNI (or, without TLS, the `Host` header, or `:authority` for an HTTP/2 client that sends no `Host`), with the port stripped.
 
 ```kdl
 match {
@@ -115,7 +119,7 @@ match {
 
 ### `sni-suffix`
 
-Suffix match on the SNI / `Host`.
+Matches every host that ends with the suffix. The suffix must start with a dot.
 
 ```kdl
 match {
@@ -157,6 +161,9 @@ match {
 A request must have *both* the path prefix and a bearer token. Missing either means no
 match.
 
+An `all` block, or a `match` block with several matchers, can hold each kind of matcher once: two `header`
+matchers in one block are refused when the config loads. `all` and `any` cannot be nested inside each other.
+
 ### `any` — logical OR
 
 The highest-scoring sub-matcher wins. Score is the **max** of the components.
@@ -179,13 +186,16 @@ highest. The rules:
 
 | Matcher | Score |
 |---|---|
-| `sni` (exact host) | `usize::MAX` — **always wins** |
+| `sni` (exact host) | Higher than any path or header score: **always wins** |
 | `sni-suffix` | Length of the suffix |
 | `path-prefix` | Length of the prefix — **longer prefix wins** |
 | `path-regex` | Byte length of the matched region |
 | `header` | Fixed weight of **500** |
 | `all` | **Sum** of its components |
 | `any` | **Max** of its components |
+
+When two routes have the same score, the one written later wins. Flow refuses to load two routes with the same
+`match` block if they also share a method and a protocol.
 
 Three consequences worth internalizing:
 
@@ -194,21 +204,20 @@ Three consequences worth internalizing:
 
 2. **A header match outweighs most path matches.** Its fixed 500 is far above any realistic
    path length, so a route matching on a header takes precedence over one matching only on
-   a path. If you want a header-matched route to *lose* to a specific path, combine them
-   with `all` so the scores add.
+   a path. To limit a header route to one part of your API, add a `path-prefix` to its
+   `match` block.
 
 3. **An exact SNI match beats everything.** Use it when a hostname must be routed
-   unconditionally.
+   unconditionally. Add a `path-prefix` to split one host into several routes: the longer prefix wins.
 
 ## Methods and protocols are filters, not matchers
 
-`allowed-methods` and `allowed-protocols` are **not** part of scoring. They are checked
-after a route matches:
+`allowed-methods` and `allowed-protocols` are **not** part of scoring:
 
-- A request whose **method** isn't in `allowed-methods` **does not match the route at all**
-  — Flow keeps looking, and returns **502** if nothing else matches.
-- A request whose **protocol** isn't in `allowed-protocols` is rejected with **426**
-  (it arrived over plain HTTP and the route lists `https` or `h2`) or **400**.
+- **Method:** of the routes that match, Flow takes the highest-scoring one that allows the method. If none does, the
+  answer is **405**, with an `Allow` header that lists the methods of all matching routes.
+- **Protocol:** checked on the chosen route. If the request's protocol isn't listed, Flow answers **426**
+  (it arrived over plain HTTP and the route lists `https` or `h2`) or **400**. It does not try another route.
 
 ## No match
 
@@ -306,6 +315,7 @@ curl -kv https://localhost:8443/ -H "Host: onevariable.com"
 
 That second command **fails to match**: curl sends SNI `localhost` (from the URL) while the
 `Host` header claims `onevariable.com`. On TLS, Flow matches the SNI, not the header.
+Only a TLS client that sends no SNI, for example one that connects to an IP address, is matched on its `Host` header.
 
 This match — and backend selection right after it — happens before any `upstream-request`
 filter runs. If you rewrite `Host` with [`header-transform`](../policies/header-transform.md#rewriting-host-does-not-change-which-backend-was-picked),
@@ -327,14 +337,15 @@ Both match a route with `sni-suffix ".internal.example.com"`.
 # Matches a route with allowed-methods "GET"
 curl -v -X GET http://localhost:8080/anything/test
 
-# Not in allowed-methods → the route does not match at all → 502
+# 405 Method Not Allowed, if no other matching route allows POST
 curl -v -X POST http://localhost:8080/anything/test
 
-# Non-standard methods work if listed
+# 501 Not Implemented: not a standard method
 curl -v -X PURGE http://localhost:8080/anything/test
 ```
 
-Method names are case-insensitive.
+In the config, method names are case-insensitive. Flow accepts the nine standard methods: `GET`, `POST`, `PUT`, `DELETE`,
+`PATCH`, `HEAD`, `OPTIONS`, `CONNECT` and `TRACE`. It refuses to load a config that lists any other. `CONNECT` requests always get `405`.
 
 ### Protocols
 
@@ -364,14 +375,12 @@ rejected. You get **426** (TLS required) or **400** (wrong HTTP version) — not
 
 Flow classifies your routes at startup and picks a caching strategy automatically:
 
-| Your routes use | Strategy |
+| Routes in the service | Strategy |
 |---|---|
-| Only path prefixes | A pre-built prefix index — fastest |
-| Any regex | Two-level cache, optimized for repeated paths |
-| Complex combinations | Full scan on every request |
+| Path prefixes, also combined with `header`, `sni`, `all` or `any` | A prefix index and a cache: the fastest |
+| At least one `path-regex` | A two-level cache, best for paths that repeat |
+| No path matcher at all, only `header`, `sni` or `sni-suffix` | Every route is checked on every request |
 
-You don't configure this, but it's worth knowing that **prefix-only routing is the fastest**
-and heavy use of `all`/`any` combinators pushes a service into the full-scan path. If a
-service is latency-critical and has many routes, prefer plain prefixes where you can.
+You don't configure this. If a service is latency-critical and has many routes, prefer path prefixes.
 
 The dynamic cache size is tunable per service with `route-cache-dynamic-capacity`.

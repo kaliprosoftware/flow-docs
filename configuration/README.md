@@ -1,9 +1,9 @@
 # Configuration Reference
 
 > **New here?** Start with [Getting Started](../getting-started/README.md) or [Technical Overview](../getting-started/technical-overview.md)
-> **Making a decision?** See [Design Decisions](../evaluate/design-decisions.md)
+> **Making a decision?** See [Choose your setup](../data-plane/choose-your-setup.md)
 > **Know what to expect?** See [How Flow Behaves](../operations/behavior.md)
-> **Looking for something specific?** [Protocols](../traffic/transport.md) • [Routing](routing.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
+> **Looking for something specific?** [TLS and HTTP/2](../data-plane/tls-and-http2.md) • [Routing](routing.md) • [Policies](../policies/README.md) • [Performance](../performance/README.md)
 
 Flow is configured with a single [KDL](https://kdl.dev) file, passed with `--config-kdl`.
 The file has two top-level blocks: `system` and `services`.
@@ -21,7 +21,7 @@ services {
 }
 ```
 
-`config/example-config.kdl` in the repository is a working, heavily-commented reference.
+For complete files to start from, see [Examples](../getting-started/examples.md).
 
 ## Validating
 
@@ -45,7 +45,7 @@ the second occurrence.
 | Scope | Appears **once** | Can **repeat** |
 |---|---|---|
 | Top level | `system`, `services` | — |
-| `system` | `threads-per-service`, `daemonize`, `pid-file`, `upgrade-socket`, `ca-file`, `real-ip-source` | — |
+| `system` | `threads-per-service`, `shutdown-timeout-secs`, `daemonize`, `pid-file`, `upgrade-socket`, `ca-file`, `real-ip-source`, `trusted-proxies`, `logging`, `metrics`, `control-plane`, `dns-resolver` | — |
 | `system.trusted-proxies` | — | `cidr` |
 | `system.logging` | `app-log` | `file-log-destination` |
 | `system.logging.app-log` | `level`, `output`, `log-dir` | — |
@@ -56,12 +56,12 @@ the second occurrence.
 | `system.metrics.groups` | `dns`, `bandwidth` | — |
 | `system.dns-resolver` | `ndots`, `timeout-secs`, `attempts`, `ip-version`, `empty-answer-threshold` | `nameserver`, `search-domain` |
 | `services` | — | named service blocks (service names must be unique) |
-| A service | `listeners`, `routes`, `path-control`, `cors`, `route-cache-dynamic-capacity`, `keepalive-timeout-secs` | — |
+| A service | `listeners`, `routes`, `path-control`, `cors`, `logging`, `forwarded`, `route-cache-dynamic-capacity`, `keepalive-timeout-secs` | — |
 | `listeners` | — | listener address lines |
 | `routes` | — | `route` blocks (route names must be unique within the service) |
-| A route | `name`, `match`, `connectors`, `allowed-methods`, `allowed-protocols`, `path-control`, `cache-response`, `cors`, `downstream-read-timeout`, `downstream-write-timeout` | — |
+| A route | `name`, `match`, `connectors`, `allowed-methods`, `allowed-protocols`, `path-control`, `cache-response`, `cors`, `logging`, `downstream-read-timeout`, `downstream-write-timeout` | — |
 | `cors` | `allow-origins`, `allow-methods`, `allow-headers`, `expose-headers`, `expose-flow-headers`, `allow-credentials`, `max-age-secs`, `preflight-status`, `allow-private-network`, `enabled` (route level only) — each once; see [CORS](../policies/cors.md) | — |
-| `match` | the matcher | sub-matchers inside `all` / `any` |
+| `match` | — | matchers, which must all match, and those inside `all` / `any` |
 | `connectors` | `load-balance` | backend address lines |
 | A connector | each attribute (`proto`, `tls-sni`, `max-h2-streams`, `disabled`, timeouts…) — each once | — |
 | `load-balance` | `selection` (with required `key` attribute for `"FNV"`/`"Ketama"`), `discovery`, `health-check`, `health-check-path`, `health-check-interval-secs`, `health-check-timeout-secs`, `unhealthy-threshold`, `healthy-threshold`, `circuit-breaker { … }` | — |
@@ -74,8 +74,8 @@ Two things that look like exceptions but aren't:
 - **`allowed-methods` / `allowed-protocols` appear once but take many values** —
   `allowed-methods "GET" "POST"`, one line with several arguments. Two separate
   `allowed-methods` lines is an error.
-- **To require several conditions, use `all` / `any`, not repeated `match`** — a `match` block
-  holds one matcher; nest conditions under `all`/`any` inside it. See [Routing](routing.md).
+- **A route has one `match` block, for any number of conditions.** Matchers listed in it must all
+  match. To accept one of several, put them in `any`. See [Routing](routing.md#implicit-and--multiple-matchers-in-one-match-block).
 
 ---
 
@@ -129,6 +129,6 @@ A few settings can also be given on the command line. The interaction is **not**
 "CLI wins" rule — switches like `--daemonize` can only be turned *on* from the CLI, and
 `--pidfile` / `--upgrade-socket` must *agree* with the config file or Flow refuses to start.
 `--license-file` (and its `FLOW_LICENSE_FILE` env-var equivalent) has no config-file form at
-all — the license is checked independently of this file, before it's even parsed.
+all. The license is checked after the file is read.
 
 See the [Command-line reference](cli.md) and [Licensing](../operations/license.md) for the details.
