@@ -1,4 +1,4 @@
-> **Control plane:** [Overview](README.md) • [Connect a data plane](connect-a-data-plane.md) • [Replace a group key](replace-a-group-key.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
+> **Control plane:** [Overview](README.md) • [Connect a data plane](connect-a-data-plane.md) • [Replace a group key](replace-a-group-key.md) • [Check a configuration](check-a-configuration.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
 
 # Control plane
 
@@ -15,8 +15,9 @@ The control plane gives you one place to see all your Flow instances: which ones
 | Home | Is everything connected, and which data planes need attention? |
 | Data planes | Which data planes are there, in what state, on which host, with which version? Each has its own page. |
 | [Request counts](request-counts.md) | How many requests were served, did something change, when, and where? How much passed through [WebSocket, gRPC and SSE](request-counts.md#streaming-counts)? |
+| [Check configuration](check-a-configuration.md) | Is this Flow configuration file written correctly, and if not, which lines are wrong? |
 
-The same information is available to scripts through the [API](api.md).
+All of this is also available to scripts through the [API](api.md).
 
 ## How it connects
 
@@ -39,6 +40,7 @@ URLs, headers, bodies, client addresses and your configuration are never sent.
 
 - **[Connect a data plane](connect-a-data-plane.md):** try it on one computer, then set it up on your servers
 - **[Replace a group key](replace-a-group-key.md):** without stopping traffic
+- **[Check a configuration](check-a-configuration.md):** find the mistakes in a file before you use it
 
 ## States of a data plane
 

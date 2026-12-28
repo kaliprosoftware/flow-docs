@@ -83,7 +83,8 @@ Use it:
   and similar actually resolve the secret, the same way a listener's own `cert-path` is
   actually read) that a syntax check on your laptop would miss.
 
-This is the cheapest way to avoid a failed rollout.
+This is the cheapest way to avoid a failed rollout. To check a file in a browser instead, use the control plane's
+[Check configuration page](../control-plane/check-a-configuration.md).
 
 ## `--validate-configs-with-network`
 

@@ -122,6 +122,7 @@ For what changed in each build, see the [Changelog](changelog.md).
 |---|---|---|
 | Every Flow instance in one place, with its state and version | Preview | [Control plane](control-plane/README.md) |
 | Request counts per hour and day, with a page, CSV and an API | Preview | [Request counts](control-plane/request-counts.md) |
+| Checking a Flow configuration file, on a page and through the API | Preview | [Check a configuration](control-plane/check-a-configuration.md) |
 | Storing request counts in a database | Planned | They are kept in memory today. |
 | Sending configuration to Flow instances | Planned | Each instance loads its own configuration file today. |
 | Operator sign-in | Planned | |

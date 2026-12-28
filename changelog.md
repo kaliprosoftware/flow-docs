@@ -20,6 +20,7 @@
 
 - **[Control plane](control-plane/README.md)** (preview): a separate program that shows all your Flow instances in one place. Connect Flow to it with a [`control-plane`](configuration/system.md#control-plane) block in `system`. Off by default, and traffic never depends on it.
 - **[Request counts](control-plane/request-counts.md)** (preview): how many requests each group of Flow instances served, per hour and day, in six kinds, and the messages and events inside WebSocket, gRPC and Server-Sent Events streams. On a page, as CSV and through an [API](control-plane/api.md).
+- **[Check a configuration](control-plane/check-a-configuration.md)** (preview): a page in the control plane that lists the mistakes in a Flow configuration file, each with its line, before you use it. Also available through the [API](control-plane/api.md#post-apicheck).
 - **[Connectors](configuration/connectors.md#multiple-backends):** a route can have several hostnames and several IP addresses as backends, in any order. Flow refreshes each hostname separately and always keeps the IP addresses. Before, Flow refused to start, or never used an IP address that came before a hostname.
 - **[Checking a configuration](configuration/cli.md#--validate-configs):** Flow now lists the mistakes it finds in a configuration together, with line numbers, at startup and with `--validate-configs`. Before, it stopped at the first one.
 

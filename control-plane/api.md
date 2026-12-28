@@ -1,8 +1,8 @@
-> **Control plane:** [Overview](README.md) • [Connect a data plane](connect-a-data-plane.md) • [Replace a group key](replace-a-group-key.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
+> **Control plane:** [Overview](README.md) • [Connect a data plane](connect-a-data-plane.md) • [Replace a group key](replace-a-group-key.md) • [Check a configuration](check-a-configuration.md) • [Configuration](configuration.md) • [Request counts](request-counts.md) • [API](api.md)
 
 # Control plane API
 
-Read-only, in JSON. Turn it on with the [`api` block](configuration.md#api-and-ui). All times that end in `_unix_secs` are seconds since 1970-01-01 UTC.
+In JSON. It only reads and checks, and changes nothing. Turn it on with the [`api` block](configuration.md#api-and-ui). All times that end in `_unix_secs` are seconds since 1970-01-01 UTC.
 
 ## `GET /api/groups`
 
@@ -76,10 +76,43 @@ The answer has `storage` (`memory`), `counting_since_unix_secs`, and one entry i
 
 Days and hours are in the local time of each data plane.
 
+## `POST /api/check`
+
+[Checks a Flow configuration](check-a-configuration.md). Send the text of the file, up to 1 MB:
+
+```bash
+curl -H "Content-Type: application/kdl" --data-binary @flow.kdl https://localhost:9444/api/check
+```
+
+```json
+{
+  "valid_kdl": true,
+  "problems": [
+    {
+      "severity": "error",
+      "line": 13,
+      "message": "'htp' is not a valid protocol. Use: http, https, h1, h2, grpc, grpcs"
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `valid_kdl` | If `false`, the text is not valid KDL, and `problems` has only that mistake |
+| `problems` | Empty if no mistakes were found |
+| `severity` | `error` (Flow does not start), `warning` or `note` |
+| `line` | The first line is 1. Left out if it is not known. |
+| `help` | How to find the mistake. Left out if there is nothing to add. |
+
+A file with mistakes is answered with `200` too, so look at `problems`.
+
 ## Errors
 
 | Status | Meaning |
 |---|---|
-| `400` | A parameter is unknown or has a wrong value. The text says which. |
+| `400` | A parameter is unknown or has a wrong value, or the configuration is not UTF-8 text. The text says which. |
 | `403` | The address in the request is not `localhost`, `127.0.0.1` or `[::1]` |
 | `404` | The data plane group does not exist |
+| `413` | The configuration is larger than 1 MB |
+| `415` | The `Content-Type` is not `application/kdl` |
