@@ -31,7 +31,7 @@ ways to produce the new path, so combining them is refused at load. `set-query-p
 
 | Option | Meaning | Multiple rows? |
 |---|---|---|
-| `uri` | A fixed path (and optional `?query`) sent to the backend for every request, for example `uri="/orders"`. Must start with `/`. The query of the request is dropped. | — (a single setting, not a block) |
+| `uri` | A fixed path (and optional `?query`) sent to the backend for every request, for example `uri="/orders"`. Must start with `/`, and can't contain a `#`. The query of the request is dropped. | — (a single setting, not a block) |
 | `strip-prefix` | Removes a path prefix at a `/` boundary, for example `strip-prefix="/api/v1"`. `/api/v1` removes the start of `/api/v1/orders` (leaving `/orders`) but not of `/api/v10/orders` (not a boundary) — a request that does not start with the prefix is forwarded unchanged. | — (a single setting, not a block) |
 | `regex-uri` block | One `pattern`/`replacement` row, matched against the request's raw path and query together, substituting any capture groups (`$1`, `$2`, …) into `replacement`. | **No — exactly one row.** A second row inside the block is refused at load (see below). |
 | `set-query-param` block | Adds a query parameter, or replaces it if already present. | **Yes** — one row per parameter you want to set. |
@@ -52,8 +52,9 @@ regex-uri {
 If you need more than one rewrite rule, use several `uri-transform` filters, one per
 `regex-uri`, in the order you want them to run (see "Why only one `regex-uri` pattern" below).
 
-Flow sends the rewritten path as you wrote it. If the result is not a valid path and query, for example because a query value has a
-space, the client gets `400`. Write such values encoded: `value="a%20b"`. Start every `replacement` with `/`.
+Flow sends the rewritten path as you wrote it, so write special characters encoded: `value="a%20b"`. Flow refuses to start when `uri` or a
+query parameter can't be sent as written, for example because it has a space. If a `regex-uri` gives a path that isn't valid, the client gets
+`400`. Start every `replacement` with `/`.
 
 **`set-query-param` and `remove-query-param` each take as many rows as you need**, inside the
 one block — not one block per parameter:
@@ -89,7 +90,7 @@ left to right, starting at `1`. Group `0` is the whole match.
 | `/shop/widgets/99` | `^/shop/([^/]+)/([^/]+)$` | `/catalog/$2?category=$1` | `/shop/widgets/99` → `/catalog/99?category=widgets` |
 
 **Writing `$1`, `$2`, …:** a reference is `$` followed by digits or letters, parsed as long as
-possible — so `$1a` means a group *named* `1a`, not group `1` followed by the letter `a`. If you
+possible — so `$1a` means a group *named* `1a`, not group `1` followed by the letter `a`. Flow refuses to start when the pattern has no such group. If you
 need a digit or letter to follow a group number directly, wrap it in braces: `${1}a` is
 unambiguously group `1` then the letter `a`. To write a literal `$` in `replacement`, use `$$`.
 

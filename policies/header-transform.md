@@ -61,8 +61,8 @@ the same header name, the removal runs first, so the upserted value survives.
 
 | Block | Row | Meaning |
 |---|---|---|
-| `remove` | `header pattern="..."` | Regex matched against header **names**; every matching header is removed |
-| `upsert` | `header name="..." value="..."` | Sets a header, replacing any existing value |
+| `remove` | `header pattern="..."` | Regex matched against header **names**; every matching header is removed. Can't be empty. |
+| `upsert` | `header name="..." value="..."` | Sets a header, replacing any existing value. If you list a header twice, only the last value is used, and Flow logs a warning. |
 
 `upsert`'s value is a literal string. It **replaces** any existing header of that name — an
 incoming `x-forwarded-by: something-else` is overwritten, not appended to.

@@ -38,7 +38,7 @@ When the thing to count by is missing from a request:
 | `missing-key` | `header:<name>`, `composite` | `"reject"` | `"reject"` refuses the request, `"skip"` lets it through without a limit |
 | `missing-key-status` | `header:<name>`, `composite` | `400` | Status of the refusal, 400 to 499. Not allowed with `"skip"`. |
 | `missing-tier` | `jwt-claim:<name>` | `"reject"` | The same choice, for a token without a usable tier |
-| `missing-tier-status` | `jwt-claim:<name>` | `400` | Status of the refusal. Flow doesn't check the number, so use one from 400 to 499. Not allowed with `"skip"`. |
+| `missing-tier-status` | `jwt-claim:<name>` | `400` | Status of the refusal, 400 to 499. Not allowed with `"skip"`. |
 
 For limits that come from a token:
 
@@ -47,6 +47,8 @@ For limits that come from a token:
 | `name`, `max-tokens`, `refill-qty`, `refill-interval-ms` | each `tier` in `tiers` | The numbers for one tier. All are required. |
 | `max-tokens-claim`, `refill-qty-claim` | `claim` in `override-claims` | The claims with a client's own numbers |
 | `max-tokens-ceiling`, `refill-qty-ceiling` | `claim` in `override-claims` | The highest number a token can ask for. No maximum if left out. |
+
+`override-claims` has one `claim`, with all its settings.
 
 ## How it works
 

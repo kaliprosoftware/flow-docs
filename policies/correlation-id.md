@@ -128,6 +128,8 @@ filter kind="correlation-id" generator="uuid-v4"
 | `trust-incoming` | `true` | When `true`, a non-empty incoming header is reused as-is (from a proxy or the client). When `false`, always generate a fresh ID (anti-spoofing). |
 | `echo-downstream` | `false` | When `true`, the correlation ID is written to the response header. |
 
+Flow refuses to start when the filter has an unknown option or a block.
+
 ## Where to attach it
 
 **Service level** — every route in the service gets a correlation ID. Recommended default placement:

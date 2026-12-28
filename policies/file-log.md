@@ -453,7 +453,10 @@ failure. Both are on the [Prometheus metrics endpoint](../operations/metrics.md)
 - An unknown attribute on `file-log-destination`, or on `filter kind="file-log"` itself.
 - `filter kind="file-log" destination="..."` naming a destination that isn't declared.
 - A combined `capture-headers`/`capture-queries` count over 8, or a `max-bytes` over 256.
-- A `capture-headers`/`capture-queries` entry missing `name` or `as`.
+- A `capture-headers`/`capture-queries` entry missing `name` or `as`, or with an unknown setting.
+- A block other than `capture-headers` and `capture-queries`.
+- A `name` in `capture-headers` that isn't a valid header name.
+- Two captures with the same `as`.
 - A `capture-all-*-max-bytes` attribute that isn't a positive integer, or a `capture-all-*`
   toggle set to anything other than `true`/`false`.
 - `sampling` set to anything other than `"all"`, `"errors-only"`, `"slow-only"`, or
@@ -477,6 +480,8 @@ Flow starts with a warning when:
   stream (`stdout` or `stderr`) — their lines interleave, one human-readable, one JSON, with
   no separator.
 - A declared `file-log-destination` is never referenced by any `filter kind="file-log"`.
+- A setting changes nothing: `sample-rate` or `slow-threshold-ms` without the matching `sampling`, a `capture-all-*-max-bytes` without its
+  `capture-all-*=true`, or `capture-all-pool-size` without any of them.
 
 ## Observability
 

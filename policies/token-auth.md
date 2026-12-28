@@ -72,7 +72,7 @@ An `issuers` block needs at least one `issuer`.
 | `public-key-path` | one of these three | A file with a public key (PEM), for all algorithms except `HS…` |
 | `hmac-secret-path` | one of these three | A file with a shared secret, for `HS…` algorithms |
 | `jwks-ca-cert-path` | your system's CAs | CA certificate for `jwks-uri`, if it uses an internal one |
-| `audience` | not checked | Which API the token must be for. With several, separated by commas, one of them must be in the token's `aud`. |
+| `audience` | not checked | Which API the token must be for. With several, separated by commas, one of them must be in the token's `aud`. Can't be empty. |
 
 ### JWT mode: checks
 
@@ -86,7 +86,7 @@ An `issuers` block needs at least one `issuer`.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `jwks-refresh-secs` | `300` | How often Flow gets the keys again |
+| `jwks-refresh-secs` | `300` | How often Flow gets the keys again, at least 1 |
 | `jwks-min-refresh-secs` | `180` | Shortest time between extra refreshes, when a token uses a key that Flow doesn't know |
 | `jwks-max-stale-secs` | `3600` | How long Flow keeps using its keys when it can't refresh them |
 | `jwks-required-at-startup` | `true` | Refuse to start if the keys can't be fetched. With `false`, Flow starts, and answers `503` until it has them. |
@@ -95,12 +95,12 @@ An `issuers` block needs at least one `issuer`.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `introspection-uri` | required | Address where the provider answers questions about tokens |
+| `introspection-uri` | required | Address where the provider answers questions about tokens, starting with `https://` or `http://` |
 | `client-id` | required | Flow's name at the provider |
 | `client-secret-env` | required | The environment variable with Flow's secret. If it isn't set, every request gets `503`. |
 | `cache-ttl-secs` | `30` | How long Flow remembers that a token is active |
 
-An `issuers` block is not allowed in this mode. The options for JWT mode have no effect.
+An `issuers` block is not allowed in this mode. The options for JWT mode have no effect, and Flow logs a warning if you set one. It does the same for introspection options in JWT mode.
 
 ## Where the token comes from
 

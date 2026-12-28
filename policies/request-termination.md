@@ -142,12 +142,12 @@ route {
 
 | Option | Default | Meaning |
 |---|---|---|
-| `status` | — | **Required.** HTTP status code (100–599). |
+| `status` | — | **Required.** HTTP status code (200–599). With `204` or `304`, the client gets no body, and Flow logs a warning if you set one. |
 | `message` | — | Plain string body; wrapped as `{"message":"..."}` with `Content-Type: application/json`. Mutually exclusive with `body`. |
 | `body` | — | Raw verbatim response body. Requires `content-type`. Mutually exclusive with `message`. |
 | `content-type` | — | `Content-Type` header for `body`. Required when `body` is set; not valid without it. |
 | `trigger` | — | Header or query parameter name. When set, only terminate if that name is present on the request; otherwise pass through. |
-| `headers { }` | — | Optional block of extra response headers. Each entry: `header key="Name" value="val"`. |
+| `headers { }` | — | Optional block of extra response headers. Each entry: `header key="Name" value="val"`. `Content-Length` and `Transfer-Encoding` are not allowed, because Flow sets the length itself. If you list a header twice, only the last value is used, and Flow logs a warning. |
 
 ## On a gRPC route
 

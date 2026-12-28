@@ -50,7 +50,7 @@ Flow checks each route's request-filter order (the service's filters, then the r
 | Order | Why it is probably a mistake |
 |---|---|
 | [`request-size-limit`](request-size-limit.md) before `token-auth` | A caller who is not authenticated can learn the limit from a `413`. |
-| [`ip-restriction`](ip-restriction.md), or a `rate-limit` keyed by source IP, URI or header, after `token-auth` | Tokens are verified for callers that this cheaper check would have rejected. |
+| [`ip-restriction`](ip-restriction.md), or a `rate-limit` keyed by source IP, URI or header and without `override-claims`, after `token-auth` | Tokens are verified for callers that this cheaper check would have rejected. |
 | [`correlation-id`](correlation-id.md) that is not the first filter | Requests rejected by the filters before it are logged without a correlation ID. |
 | Any filter (or the route's [cache](cache-response.md)) written after a [`redirect`](redirect.md), or after a [`request-termination`](request-termination.md) without a `trigger` | The earlier filter answers every request, so the later ones never run. The warning names them. |
 | A [`header-transform`](header-transform.md), [`timing-header`](timing-header.md) or [`uri-transform`](uri-transform.md) filter in `upstream-request`/`upstream-response` on a route where `redirect` or an un-triggered `request-termination` answers every request in `request-filters` | The backend is never contacted, so neither phase ever runs. |
